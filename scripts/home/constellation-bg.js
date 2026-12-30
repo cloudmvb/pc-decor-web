@@ -51,17 +51,26 @@ export function initConstellationNodes() {
 
 let lastConstellationAt = 0;
 let constellationClearedOnce = false;
+let constellationHidden = false;
 export function renderThreeUIConstellation(now) {
-  if (now && now - lastConstellationAt < 38) return;
-  lastConstellationAt = now || performance.now();
-  if (document.body.classList.contains('sec2-sky-on') && parseFloat(document.body.style.getPropertyValue('--s2-bg') || '0') > 0.85) {
-    if (!constellationClearedOnce) {
-      cCtx.clearRect(0, 0, cWidth, cHeight);
-      constellationClearedOnce = true;
+  const below3D = document.body.classList.contains('below-3d-active') || document.body.classList.contains('sec2-sky-on');
+  if (below3D) {
+    if (!constellationHidden) {
+      cCanvas.style.display = 'none';
+      constellationHidden = true;
     }
     return;
   }
-  constellationClearedOnce = false;
+  if (constellationHidden) {
+    cCanvas.style.display = '';
+    constellationHidden = false;
+  }
+  const ts = now || performance.now();
+  if (ts - homeState.last3DInteractionAt > 12000 && homeState.scrollProgress < 0.005) {
+    return;
+  }
+  if (ts - lastConstellationAt < 50) return;
+  lastConstellationAt = ts;
   if (window.scrollY > (typeof getStageScrollMax === 'function' ? getStageScrollMax() + window.innerHeight * 2.5 : 9e9)) {
     return;
   }

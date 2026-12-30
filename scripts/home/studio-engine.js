@@ -26,13 +26,13 @@ export function dismissCoverLoader() {
   homeState.coverDismissed = true;
   if (s25CoverPercentEl) s25CoverPercentEl.textContent = '100';
   if (s25CoverBarEl) s25CoverBarEl.style.width = '100%';
-  if (s25CoverStatusEl) s25CoverStatusEl.textContent = 'READY // GPU 3D ENGINE';
+  if (s25CoverStatusEl) s25CoverStatusEl.textContent = 'SẴN SÀNG';
   setTimeout(() => {
     if (s25CoverEl) s25CoverEl.classList.add('loaded');
   }, 150);
 }
 
-if (renderParams.get('p') !== null || renderParams.get('drawer') !== null) {
+if (window.__S25_SKIP_COVER || renderParams.get('p') !== null || renderParams.get('drawer') !== null) {
   homeState.coverDismissed = true;
   if (s25CoverEl) s25CoverEl.style.display = 'none';
 }
@@ -75,7 +75,7 @@ export const renderer = new THREE.WebGLRenderer({
   canvas: frameCanvas,
   antialias: true,
   alpha: true,
-  preserveDrawingBuffer: true,
+  preserveDrawingBuffer: false,
   powerPreference: 'high-performance'
 });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -265,7 +265,22 @@ function createBrushedMetalTexture() {
   return tex;
 }
 
+let suppressOrbitForTouch = false;
+frameCanvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch' && controls && controls.enabled) {
+    suppressOrbitForTouch = true;
+    controls.enabled = false;
+  }
+});
+
 export const controls = new OrbitControls(camera, renderer.domElement);
+frameCanvas.addEventListener('pointerdown', () => {
+  if (suppressOrbitForTouch) {
+    suppressOrbitForTouch = false;
+    controls.enabled = true;
+  }
+});
+renderer.domElement.style.touchAction = 'pan-y';
 controls.enableDamping = true;
 controls.dampingFactor = 0.075;
 controls.enableZoom = false;
@@ -276,6 +291,63 @@ controls.target.set(0, 0.78, 0);
 controls.addEventListener('start', () => { homeState.m0IsDragging = true; mark3DActive(); });
 controls.addEventListener('end', () => { homeState.m0IsDragging = false; mark3DActive(); });
 controls.addEventListener('change', () => { homeState.force3DRedraw = true; });
+
+const touchOrbitAxisY = new THREE.Vector3(0, 1, 0);
+const touchOrbitOffset = new THREE.Vector3();
+const touchOrbitState = { active: false, mode: null, startX: 0, startY: 0, lastX: 0 };
+
+frameCanvas.addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1 || !controls.enabled || window.scrollY > 12) {
+    touchOrbitState.active = false;
+    touchOrbitState.mode = null;
+    return;
+  }
+  const t = e.touches[0];
+  touchOrbitState.active = true;
+  touchOrbitState.mode = 'pending';
+  touchOrbitState.startX = t.clientX;
+  touchOrbitState.startY = t.clientY;
+  touchOrbitState.lastX = t.clientX;
+}, { passive: true });
+
+frameCanvas.addEventListener('touchmove', (e) => {
+  if (!touchOrbitState.active || e.touches.length !== 1 || !controls.enabled) return;
+  const t = e.touches[0];
+  if (touchOrbitState.mode === 'pending') {
+    const dx = t.clientX - touchOrbitState.startX;
+    const dy = t.clientY - touchOrbitState.startY;
+    if (Math.hypot(dx, dy) < 10) return;
+    if (Math.abs(dy) >= Math.abs(dx) * 0.85) {
+      touchOrbitState.mode = 'scroll';
+      homeState.m0IsDragging = false;
+      return;
+    }
+    if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+      touchOrbitState.mode = 'orbit';
+      touchOrbitState.lastX = t.clientX;
+      homeState.m0IsDragging = true;
+    } else {
+      return;
+    }
+  }
+  if (touchOrbitState.mode !== 'orbit') return;
+  const deltaX = t.clientX - touchOrbitState.lastX;
+  touchOrbitState.lastX = t.clientX;
+  const yaw = -(deltaX / Math.max(320, window.innerWidth)) * Math.PI * 1.6;
+  touchOrbitOffset.copy(camera.position).sub(controls.target).applyAxisAngle(touchOrbitAxisY, yaw);
+  camera.position.copy(controls.target).add(touchOrbitOffset);
+  camera.lookAt(controls.target);
+  mark3DActive();
+}, { passive: true });
+
+const endTouchOrbit = () => {
+  touchOrbitState.active = false;
+  touchOrbitState.mode = null;
+  homeState.m0IsDragging = false;
+};
+frameCanvas.addEventListener('touchend', endTouchOrbit, { passive: true });
+frameCanvas.addEventListener('touchcancel', endTouchOrbit, { passive: true });
+frameCanvas.addEventListener('pointercancel', endTouchOrbit, { passive: true });
 
 const ambientLight = new THREE.AmbientLight(0xd0e0ff, 0.46);
 scene.add(ambientLight);
@@ -358,7 +430,7 @@ function resizeFrameCanvas() {
   const vw = Math.max(1, window.innerWidth);
   const vh = Math.max(1, window.innerHeight);
   const aspect = vw / vh;
-  const dpr = Math.min(window.devicePixelRatio || 1, vw < 760 ? 1.25 : 1.5);
+  const dpr = Math.min(window.devicePixelRatio || 1, vw < 760 ? 1.15 : 1.35);
   camera.aspect = aspect;
   camera.fov = aspect < 1.35 ? Math.min(54, 42 * (1.35 / Math.max(0.68, aspect))) : 42;
   camera.updateProjectionMatrix();

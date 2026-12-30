@@ -5,6 +5,7 @@
 import { homeState, renderParams } from './state.js';
 import {
   SITE_SVGS,
+  CATEGORY_BW_SVGS,
   SHARED_IMG_HARDWARE,
   SHARED_IMG_DECOR,
   GROUPS_CONFIG,
@@ -39,7 +40,7 @@ export function renderTopbarDropdown() {
     const count = Number(CAT_COUNTS[cat.key] || 0);
     return `
       <a class="tb-dd-item" style="--di:${idx}" href="./shop.html?cat=${encodeURIComponent(cat.key)}" role="menuitem">
-        <span class="tb-dd-left">${SITE_SVGS[cat.svgKey] || SITE_SVGS.expand}<span>${escHtml(cat.label)}</span></span>
+        <span class="tb-dd-left">${CATEGORY_BW_SVGS[cat.key] || CATEGORY_BW_SVGS.ALL}<span>${escHtml(cat.label)}</span></span>
         <span class="tb-dd-count">${count.toLocaleString('vi-VN')}</span>
       </a>`;
   }).join('');

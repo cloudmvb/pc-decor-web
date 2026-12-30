@@ -10,6 +10,7 @@ import { renderAnalyticsTab } from './tab-analytics.js';
 import { renderProductsTab, renderCategoriesTab } from './tab-products.js';
 import { renderPurchasesTab } from './tab-purchases.js';
 import { renderSalesTab, renderOrdersTab } from './tab-sales.js';
+import { renderPosTab } from './tab-pos.js';
 import { renderInventoryTab } from './tab-inventory.js';
 import { renderCashbookTab } from './tab-cashbook.js';
 import { renderPartnersTab, renderUsersTab } from './tab-partners-users.js';
@@ -19,6 +20,7 @@ const TAB_RENDERERS = {
   products: renderProductsTab,
   categories: renderCategoriesTab,
   purchases: renderPurchasesTab,
+  pos: renderPosTab,
   sales: renderSalesTab,
   orders: renderOrdersTab,
   inventory: renderInventoryTab,
@@ -90,7 +92,7 @@ async function boot() {
 
   // Populate topbar user info
   document.getElementById('erpTopUserName').textContent = ERP.user.full_name;
-  document.getElementById('erpTopUserRole').textContent = `${ERP.user.role_code} • ${ERP.user.warehouse_name || 'Toàn hệ thống 5 kho'}`;
+  document.getElementById('erpTopUserRole').textContent = `${ERP.user.role_name || ERP.user.role_code} • ${ERP.user.warehouse_name || 'Toàn hệ thống'}`;
 
   // Load metadata (roles, warehouses, categories, suppliers)
   await refreshMeta();

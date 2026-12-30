@@ -19,6 +19,65 @@
   const FALLBACK_HW = './assets/images/placeholders/hardware-wide.png';
   const FALLBACK_DECOR = './assets/images/placeholders/decor-wide.png';
 
+  const DEFAULT_STOREFRONT_COUNTS = {
+    'ALL': 2326,
+    'pc': 457,
+    'pc-van-phong': 44,
+    'linh-kien-may-tinh': 1193,
+    'man-hinh-may-tinh': 126,
+    'gaming-gear': 164,
+    'decor': 342
+  };
+  const SHARED_CAT_LIST = [
+    { key: 'ALL', label: 'Tất cả sản phẩm' },
+    { key: 'pc', label: 'PC Gaming & Đồ Họa' },
+    { key: 'pc-van-phong', label: 'PC Văn Phòng' },
+    { key: 'linh-kien-may-tinh', label: 'Linh Kiện Máy Tính' },
+    { key: 'man-hinh-may-tinh', label: 'Màn Hình Máy Tính' },
+    { key: 'gaming-gear', label: 'Gaming Gear & Ghế' },
+    { key: 'decor', label: 'Mô Hình & Decor Setup' }
+  ];
+  const SHARED_CATEGORY_BW_SVGS = {
+    'ALL': '<svg class="cat-ico-bw" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect class="ico-fill" x="3.2" y="3.2" width="7.2" height="7.2" rx="1.8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><rect class="ico-fill" x="13.6" y="3.2" width="7.2" height="7.2" rx="1.8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><rect class="ico-fill" x="3.2" y="13.6" width="7.2" height="7.2" rx="1.8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><rect class="ico-fill" x="13.6" y="13.6" width="7.2" height="7.2" rx="1.8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/></svg>',
+    'pc': '<svg class="cat-ico-bw" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect class="ico-fill" x="4.5" y="2.5" width="15" height="19" rx="2.5" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><line class="ico-stroke" x1="8" y1="6" x2="16" y2="6" stroke="#0284c7" stroke-width="1.7" stroke-linecap="round"/><circle class="ico-fill" cx="12" cy="14" r="3.6" fill="#ffffff" stroke="#0284c7" stroke-width="1.7"/><circle class="ico-fill" cx="12" cy="14" r="1.1" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/></svg>',
+    'pc-van-phong': '<svg class="cat-ico-bw" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect class="ico-fill" x="2.5" y="4.5" width="12.5" height="9.5" rx="1.8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><path class="ico-stroke" d="M6.5 17.5h4.5M8.75 14v3.5" stroke="#0284c7" stroke-width="1.7" stroke-linecap="round"/><rect class="ico-fill" x="16.5" y="3.5" width="5" height="16" rx="1.5" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><line class="ico-stroke" x1="18.2" y1="7" x2="19.8" y2="7" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    'linh-kien-may-tinh': '<svg class="cat-ico-bw" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path class="ico-stroke" d="M9 2v2.5M15 2v2.5M9 19.5V22M15 19.5V22M2 9h2.5M2 15h2.5M19.5 9H22M19.5 15H22" stroke="#0284c7" stroke-width="1.7" stroke-linecap="round"/><rect class="ico-fill" x="4.8" y="4.8" width="14.4" height="14.4" rx="2.4" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><rect class="ico-fill" x="8.8" y="8.8" width="6.4" height="6.4" rx="1.2" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/></svg>',
+    'man-hinh-may-tinh': '<svg class="cat-ico-bw" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect class="ico-fill" x="2.5" y="4" width="19" height="12.5" rx="2.2" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><path class="ico-stroke" d="M12 16.5v3.5M7.5 20h9" stroke="#0284c7" stroke-width="1.8" stroke-linecap="round"/><path class="ico-stroke" d="M6.2 8.2 9.5 6.8" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    'gaming-gear': '<svg class="cat-ico-bw" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path class="ico-fill" d="M6.5 6.5h11a4 4 0 0 1 3.9 3.1l.8 4.4a3 3 0 0 1-5.1 2.6L15 14.5H9l-2.1 2.1a3 3 0 0 1-5.1-2.6l.8-4.4a4 4 0 0 1 3.9-3.1Z" fill="#ffffff" stroke="#0284c7" stroke-width="1.8" stroke-linejoin="round"/><path class="ico-stroke" d="M6.8 10.8h3.4M8.5 9.1v3.4" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round"/><circle class="ico-fill" cx="15.3" cy="10.2" r="0.9" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/><circle class="ico-fill" cx="17.5" cy="12" r="0.9" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/></svg>',
+    'decor': '<svg class="cat-ico-bw" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect class="ico-fill" x="4" y="10.5" width="16" height="10" rx="1.8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><rect class="ico-fill" x="3" y="6.8" width="18" height="3.8" rx="1.3" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><line class="ico-stroke" x1="12" y1="6.8" x2="12" y2="20.5" stroke="#0284c7" stroke-width="1.7"/><path class="ico-fill" d="M12 6.8c-1.4-2.8-5.2-3.4-5.2-1 0 1.4 2.8 1 5.2 1ZM12 6.8c1.4-2.8 5.2-3.4 5.2-1 0 1.4-2.8 1-5.2 1Z" fill="#ffffff" stroke="#0284c7" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+  };
+
+  function renderSharedTopbarDropdown() {
+    const dd = document.getElementById('tbCatDropdown');
+    if (!dd || dd.children.length > 0) return;
+    const counts = { ...DEFAULT_STOREFRONT_COUNTS };
+    if (Array.isArray(window.TTG_CATALOG_DATA) && window.TTG_CATALOG_DATA.length > 50) {
+      const liveCounts = { ALL: window.TTG_CATALOG_DATA.length };
+      for (const item of window.TTG_CATALOG_DATA) {
+        if (item && item.c) liveCounts[item.c] = (liveCounts[item.c] || 0) + 1;
+      }
+      Object.assign(counts, liveCounts);
+    }
+    const linksHtml = SHARED_CAT_LIST.map((cat, idx) => {
+      const cnt = Number(counts[cat.key] || 0);
+      return `
+        <a class="tb-dd-item" style="--di:${idx}" href="./shop.html?cat=${encodeURIComponent(cat.key)}" role="menuitem">
+          <span class="tb-dd-left">${SHARED_CATEGORY_BW_SVGS[cat.key] || SHARED_CATEGORY_BW_SVGS.ALL}<span>${esc(cat.label)}</span></span>
+          <span class="tb-dd-count">${cnt.toLocaleString('vi-VN')}</span>
+        </a>`;
+    }).join('');
+    dd.innerHTML = `
+      <div class="tb-mega-links">${linksHtml}</div>
+      <a class="tb-mega-spotlight" href="./product.html?id=1072100888&amp;cat=pc">
+        <span class="tb-mega-spot-tag">Hàng Mới &amp; Nổi Bật</span>
+        <img class="tb-mega-spot-img" src="./assets/images/placeholders/hardware-square.png" alt="Snow White 9800X3D" loading="lazy" />
+        <div>
+          <div class="tb-mega-spot-title">Luxury Snow White 9800X3D &bull; RTX 5070 Ti</div>
+          <div class="tb-mega-spot-cta"><span>Khám phá cấu hình &rarr;</span></div>
+        </div>
+      </a>`;
+  }
+
   const ICONS = {
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
     heartFilled: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
@@ -97,30 +156,159 @@
     CASE1TR: { code: 'CASE1TR', label: 'Giảm 1.000.000đ đơn từ 25 triệu (Jackpot Lắp Case)', calc: (sub) => (sub >= 25000000 ? 1000000 : 0) }
   };
 
+  function cleanScopePart(val) {
+    return String(val || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9@._-]/g, '');
+  }
+
+  function getAccountScopeKey(user) {
+    const u = user || getUser();
+    if (!u || typeof u !== 'object') return 'guest';
+    if (isStaff(u)) {
+      const sid = cleanScopePart(u.id || u.username || u.email);
+      return sid ? `staff_${sid}` : 'guest';
+    }
+    const cid = cleanScopePart(u.customer_id || u.email || u.username || u.id);
+    return cid ? `cust_${cid}` : 'guest';
+  }
+
+  function getCartStorageKey(user) {
+    return `${KEYS.CART}_${getAccountScopeKey(user)}`;
+  }
+
+  function getCartMetaStorageKey(user) {
+    return `${KEYS.CART_META}_${getAccountScopeKey(user)}`;
+  }
+
+  function getWishlistStorageKey(user) {
+    return `${KEYS.WISH}_${getAccountScopeKey(user)}`;
+  }
+
   function getCart() {
-    const arr = readJson(KEYS.CART, []);
-    return Array.isArray(arr) ? arr : [];
+    const key = getCartStorageKey();
+    try {
+      let raw = localStorage.getItem(key);
+      if (raw === null && key === `${KEYS.CART}_guest`) {
+        const legacy = localStorage.getItem(KEYS.CART);
+        if (legacy !== null) {
+          raw = legacy;
+          localStorage.setItem(key, legacy);
+          localStorage.removeItem(KEYS.CART);
+        }
+      }
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
   }
 
   function saveCart(arr) {
-    writeJson(KEYS.CART, Array.isArray(arr) ? arr : []);
+    writeJson(getCartStorageKey(), Array.isArray(arr) ? arr : []);
+    emitSync();
+  }
+
+  function clearCart({ keepMeta = false } = {}) {
+    try { localStorage.removeItem(getCartStorageKey()); } catch (_) {}
+    if (!keepMeta) {
+      writeJson(getCartMetaStorageKey(), { shippingProtection: false, promoCode: '' });
+    }
     emitSync();
   }
 
   function getCartMeta() {
-    const meta = readJson(KEYS.CART_META, {});
-    return {
-      shippingProtection: Boolean(meta && meta.shippingProtection),
-      promoCode: String((meta && meta.promoCode) || '').trim().toUpperCase()
-    };
+    const key = getCartMetaStorageKey();
+    try {
+      let raw = localStorage.getItem(key);
+      if (raw === null && key === `${KEYS.CART_META}_guest`) {
+        const legacy = localStorage.getItem(KEYS.CART_META);
+        if (legacy !== null) {
+          raw = legacy;
+          localStorage.setItem(key, legacy);
+          localStorage.removeItem(KEYS.CART_META);
+        }
+      }
+      const meta = raw ? JSON.parse(raw) : {};
+      return {
+        shippingProtection: Boolean(meta && meta.shippingProtection),
+        promoCode: String((meta && meta.promoCode) || '').trim().toUpperCase()
+      };
+    } catch {
+      return { shippingProtection: false, promoCode: '' };
+    }
   }
 
   function setCartMeta(patch) {
     const next = Object.assign({}, getCartMeta(), patch || {});
     if (next.promoCode) next.promoCode = String(next.promoCode).trim().toUpperCase();
-    writeJson(KEYS.CART_META, next);
+    writeJson(getCartMetaStorageKey(), next);
     emitSync();
     return next;
+  }
+
+  function migrateGuestCartToUser(user) {
+    const userKey = getCartStorageKey(user);
+    const userMetaKey = getCartMetaStorageKey(user);
+    const guestKey = `${KEYS.CART}_guest`;
+    const guestMetaKey = `${KEYS.CART_META}_guest`;
+    if (!user || userKey === guestKey) return;
+
+    try {
+      const guestList = [];
+      [guestKey, KEYS.CART].forEach((k) => {
+        const raw = localStorage.getItem(k);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) guestList.push(...parsed);
+      });
+
+      if (guestList.length) {
+        const currentUserCart = readJson(userKey, []);
+        const merged = Array.isArray(currentUserCart) ? [...currentUserCart] : [];
+        guestList.forEach((g) => {
+          if (!g || !g.name) return;
+          const gId = String(g.id || g.name);
+          const idx = merged.findIndex((u) => String(u.id || u.name) === gId);
+          const addQty = Math.max(1, Number(g.qty) || 1);
+          if (idx > -1) {
+            merged[idx].qty = Math.max(1, Number(merged[idx].qty) || 1) + addQty;
+            if (g.img && !merged[idx].img) merged[idx].img = g.img;
+          } else {
+            merged.push({ ...g, qty: addQty });
+          }
+        });
+        writeJson(userKey, merged);
+      }
+
+      const guestMetaA = readJson(guestMetaKey, {});
+      const guestMetaB = readJson(KEYS.CART_META, {});
+      const userMeta = readJson(userMetaKey, {});
+      const mergedPromo = String(userMeta.promoCode || guestMetaA.promoCode || guestMetaB.promoCode || '').trim().toUpperCase();
+      const mergedProt = Boolean(userMeta.shippingProtection || guestMetaA.shippingProtection || guestMetaB.shippingProtection);
+      if (mergedPromo || mergedProt) {
+        writeJson(userMetaKey, { shippingProtection: mergedProt, promoCode: mergedPromo });
+      }
+
+      localStorage.removeItem(guestKey);
+      localStorage.removeItem(KEYS.CART);
+      localStorage.removeItem(guestMetaKey);
+      localStorage.removeItem(KEYS.CART_META);
+    } catch (_) {}
+  }
+
+  function triggerCartBadgeBounce() {
+    const targets = [
+      document.getElementById('tbCartBtn'),
+      ...document.querySelectorAll('#tbCartBadge, #cartCount, [data-s25-cart-badge]')
+    ].filter(Boolean);
+    targets.forEach((el) => {
+      el.classList.remove('cart-pulse');
+      void el.offsetWidth;
+      el.classList.add('cart-pulse');
+      setTimeout(() => el.classList.remove('cart-pulse'), 550);
+    });
   }
 
   function calcProtectionFee(subtotal) {
@@ -229,8 +417,8 @@
         ${sum.discountAmount > 0 ? `<div class="cart-sum-line" style="color:#047857;"><span>Ưu đãi (${esc(sum.promoCode)})</span><b>-${vnd(sum.discountAmount)}</b></div>` : ''}
         <div class="cart-sum-line total"><span>Tổng cộng</span><b>${vnd(sum.total)}</b></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px;">
-          <button type="button" class="sec3-btn-secondary" style="flex:1;padding:10px 12px;" onclick="document.getElementById('${esc(noteId)}').textContent='Đã đồng bộ báo giá & cấu hình giỏ hàng trên trình duyệt.'">Lưu báo giá</button>
-          <a href="./cart.html" class="sec3-btn-primary" style="flex:1.25;text-decoration:none;padding:10px 12px;">${ICONS.lock}<span>Trang Giỏ hàng</span></a>
+          <a href="./cart.html" class="sec3-btn-secondary" style="flex:1;text-decoration:none;padding:10px 12px;">Xem Giỏ hàng</a>
+          <a href="./checkout.html" class="sec3-btn-primary" style="flex:1.25;text-decoration:none;padding:10px 12px;">${ICONS.lock}<span>Thanh toán ngay</span></a>
         </div>
       </div>
       <div id="${esc(noteId)}" style="font-size:0.76rem;color:var(--accent);font-weight:700;padding:0 4px;">${sum.promoCode && !sum.promoInfo ? 'Mã không hợp lệ. Thử: SKY10, SKYVIP, FREESHIP hoặc mã từ Game Lắp Case.' : (sum.promoInfo ? 'Đang áp dụng mã ' + sum.promoInfo.code + ': ' + sum.promoInfo.label : '')}</div>
@@ -264,10 +452,68 @@
     };
   }
 
-  /* ===== WISHLIST ENGINE ===== */
+  /* ===== WISHLIST ENGINE (PER-ACCOUNT ISOLATED) ===== */
   function getWishlist() {
-    const arr = readJson(KEYS.WISH, []);
-    return Array.isArray(arr) ? arr : [];
+    const key = getWishlistStorageKey();
+    try {
+      let raw = localStorage.getItem(key);
+      if (raw === null && key === `${KEYS.WISH}_guest`) {
+        const legacy = localStorage.getItem(KEYS.WISH);
+        if (legacy !== null) {
+          raw = legacy;
+          localStorage.setItem(key, legacy);
+          localStorage.removeItem(KEYS.WISH);
+        }
+      }
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveWishlist(arr) {
+    writeJson(getWishlistStorageKey(), Array.isArray(arr) ? arr : []);
+    emitSync();
+  }
+
+  function clearWishlist() {
+    try { localStorage.removeItem(getWishlistStorageKey()); } catch (_) {}
+    emitSync();
+  }
+
+  function migrateGuestWishlistToUser(user) {
+    const userKey = getWishlistStorageKey(user);
+    const guestKey = `${KEYS.WISH}_guest`;
+    if (!user || userKey === guestKey) return;
+
+    try {
+      const guestList = [];
+      [guestKey, KEYS.WISH].forEach((k) => {
+        const raw = localStorage.getItem(k);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) guestList.push(...parsed);
+      });
+
+      if (guestList.length) {
+        const currentUserWish = readJson(userKey, []);
+        const merged = Array.isArray(currentUserWish) ? [...currentUserWish] : [];
+        const existingIds = new Set(merged.map((w) => String(w && w.id)));
+        guestList.forEach((g) => {
+          if (!g || !g.id) return;
+          const sid = String(g.id);
+          if (!existingIds.has(sid)) {
+            existingIds.add(sid);
+            merged.push(g);
+          }
+        });
+        writeJson(userKey, merged);
+      }
+
+      localStorage.removeItem(guestKey);
+      localStorage.removeItem(KEYS.WISH);
+    } catch (_) {}
   }
 
   function hasWish(id) {
@@ -293,7 +539,7 @@
       });
       added = true;
     }
-    writeJson(KEYS.WISH, list);
+    writeJson(getWishlistStorageKey(), list);
     emitSync();
     return added;
   }
@@ -314,7 +560,7 @@
     drawer.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
         <div>
-          <div class="drawer-category-tag">SKYCRUMB // WISHLIST ĐÃ LƯU</div>
+          <div class="drawer-category-tag">SKYCRUMB // SẢN PHẨM YÊU THÍCH</div>
           <h2 id="s25WishTitle" style="font-size:1.28rem;font-weight:800;margin-top:4px;">Yêu thích (0)</h2>
         </div>
         <button type="button" class="drawer-close" aria-label="Đóng danh sách yêu thích" onclick="window.S25.closeWishDrawer()">
@@ -332,9 +578,13 @@
     const title = document.getElementById('s25WishTitle');
     if (!body) return;
     const list = getWishlist();
+    const user = getUser();
     if (title) title.textContent = `Yêu thích (${list.length})`;
+    const ownerStrip = user
+      ? `<div style="padding:8px 11px;border-radius:10px;background:#f0f9ff;border:1px solid rgba(2,132,199,0.18);font-size:0.75rem;color:#355070;">Yêu thích của tài khoản: <b style="color:#071a33;">${esc(user.full_name || user.name || user.username)}</b> &bull; <span style="color:#047857;font-weight:700;">Lưu riêng theo tài khoản</span></div>`
+      : `<div style="padding:8px 11px;border-radius:10px;background:#f8fafc;border:1px solid rgba(2,132,199,0.16);font-size:0.75rem;color:#355070;">Danh sách tạm của khách &bull; <a href="./login.html" style="color:#0284c7;font-weight:700;text-decoration:underline;">Đăng nhập</a> để lưu riêng theo tài khoản</div>`;
     if (!list.length) {
-      body.innerHTML = `
+      body.innerHTML = `${ownerStrip}
         <div class="cart-empty-hero" style="padding:36px 20px;">
           <div class="cart-empty-ico" style="color:#e11d48;background:#fff1f2;">${ICONS.heart}</div>
           <div style="font-weight:800;">Chưa có sản phẩm yêu thích</div>
@@ -343,7 +593,7 @@
         </div>`;
       return;
     }
-    body.innerHTML = list.map((it) => `
+    body.innerHTML = ownerStrip + list.map((it) => `
       <div class="cart-row">
         <a href="${esc(productUrl(it.id))}" aria-label="${esc(it.name)}"><img class="cart-row-thumb" src="${esc(resolveThumb(it))}" alt="${esc(it.name)}" /></a>
         <div class="cart-row-info">
@@ -372,7 +622,7 @@
 
   function removeWish(id) {
     const list = getWishlist().filter((x) => String(x.id) !== String(id));
-    writeJson(KEYS.WISH, list);
+    writeJson(getWishlistStorageKey(), list);
     renderWishDrawerContent();
     emitSync();
   }
@@ -440,6 +690,8 @@
       signedInAt: new Date().toISOString()
     };
     writeJson(KEYS.USER, user);
+    migrateGuestCartToUser(user);
+    migrateGuestWishlistToUser(user);
     emitSync();
     return user;
   }
@@ -462,6 +714,8 @@
       signedInAt: new Date().toISOString()
     };
     writeJson(KEYS.USER, user);
+    migrateGuestCartToUser(user);
+    migrateGuestWishlistToUser(user);
     emitSync();
     return user;
   }
@@ -485,6 +739,8 @@
       signedInAt: new Date().toISOString()
     };
     writeJson(KEYS.USER, user);
+    migrateGuestCartToUser(user);
+    migrateGuestWishlistToUser(user);
     emitSync();
     return user;
   }
@@ -544,7 +800,7 @@
     const wishCount = getWishlist().length;
     const staff = isStaff(user);
     const roleLabel = staff
-      ? `${user.role_code || 'STAFF'}${user.warehouse_code ? ' • ' + user.warehouse_code : ''}`
+      ? `${user.role_name || 'Nhân sự quản trị'}${user.warehouse_code ? ' • ' + user.warehouse_code : ''}`
       : (user.role_name || (user.b2b ? 'Doanh Nghiệp B2B' : 'Thành viên Studio'));
     menu.innerHTML = `
       <div class="sky-ad-head">
@@ -632,7 +888,7 @@
       list = [{
         code: 'SKY-88921',
         email: 'guest@skycrumb.vn',
-        customerName: 'Minh Khôi (Demo)',
+        customerName: 'Nguyễn Minh Khôi',
         status: 'Đang Stress-Test 24h tại SKYCRUMB Lab (Bước 3/4)',
         eta: 'Dự kiến giao trong 24–48 giờ tới',
         createdAt: '2026-11-12 14:20',
@@ -654,27 +910,42 @@
     return list;
   }
 
-  function createOrder({ customerName, email, phone, address, note, summary, items }) {
+  function createOrder({ code, customerName, email, phone, address, note, summary, items, paymentMethod, paymentStatus, warehouseName, clearCartAfter = true }) {
     const orders = getOrders();
-    const code = 'SKY-' + String(Math.floor(10000 + Math.random() * 89999));
+    const finalCode = code || ('SKY-' + String(Math.floor(10000 + Math.random() * 89999)));
     const rec = {
-      code,
+      code: finalCode,
       email: String(email || '').trim().toLowerCase(),
       customerName: customerName || 'Khách hàng SKYCRUMB',
       phone: phone || '',
       address: address || '',
       note: note || '',
+      paymentMethod: paymentMethod || 'COD',
+      paymentStatus: paymentStatus || 'UNPAID',
+      warehouseName: warehouseName || '',
+      promoCode: summary ? (summary.promoCode || '') : '',
+      discountAmount: summary ? Number(summary.discountAmount || 0) : 0,
+      protectionFee: summary ? Number(summary.protectionFee || 0) : 0,
       status: 'Đã tiếp nhận đơn & chờ kỹ thuật lắp ráp',
       eta: '2–3 ngày làm việc (PC Build) hoặc Giao 2h (Linh kiện)',
       createdAt: new Date().toLocaleString('vi-VN'),
       total: summary ? summary.total : 0,
       itemsCount: summary ? summary.itemCount : (items ? items.length : 0),
-      protection: summary ? summary.protectionSelected : false
+      protection: summary ? summary.protectionSelected : false,
+      items: Array.isArray(items)
+        ? items.map((it) => ({
+          name: it.name,
+          qty: Number(it.qty || 1),
+          unit_price: Number(it.priceNum || it.price || 0),
+          line_total: Number(it.priceNum || it.price || 0) * Number(it.qty || 1)
+        }))
+        : []
     };
     orders.unshift(rec);
     writeJson(KEYS.ORDERS, orders);
-    saveCart([]);
-    setCartMeta({ shippingProtection: false, promoCode: '' });
+    if (clearCartAfter !== false) {
+      clearCart();
+    }
     return rec;
   }
 
@@ -683,6 +954,25 @@
     const e = String(email || '').trim().toLowerCase();
     if (!c) return null;
     return getOrders().find((o) => String(o.code).toUpperCase() === c && (!e || String(o.email).toLowerCase() === e)) || null;
+  }
+
+  function updateOrderPaymentStatus(code, patch = {}) {
+    const target = String(code || '').trim().toUpperCase();
+    if (!target) return null;
+    const orders = getOrders();
+    const idx = orders.findIndex((o) => String(o.code || '').trim().toUpperCase() === target);
+    if (idx < 0) return null;
+    const cur = orders[idx];
+    const next = {
+      ...cur,
+      ...(patch.paymentStatus !== undefined ? { paymentStatus: patch.paymentStatus } : {}),
+      ...(patch.paidAmount !== undefined ? { paidAmount: Number(patch.paidAmount || 0) } : {}),
+      ...(patch.debtAmount !== undefined ? { debtAmount: Number(patch.debtAmount || 0) } : {}),
+      ...(patch.status !== undefined ? { status: patch.status } : {})
+    };
+    orders[idx] = next;
+    writeJson(KEYS.ORDERS, orders);
+    return next;
   }
 
   /* ===== HEADER & SHARED CHROME SYNC ===== */
@@ -734,6 +1024,11 @@
       btn.innerHTML = wished ? ICONS.heartFilled : ICONS.heart;
       btn.setAttribute('aria-pressed', wished ? 'true' : 'false');
     });
+
+    const wishDrawer = document.getElementById('s25WishDrawer');
+    if (wishDrawer && wishDrawer.classList.contains('open')) {
+      renderWishDrawerContent();
+    }
   }
 
   function mountPromoBar() {
@@ -760,18 +1055,26 @@
       <div class="s25-footer-inner">
         <div class="s25-footer-grid">
           <div>
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
-              <span style="width:32px;height:32px;border-radius:50%;background:#0284c7;color:#fff;display:grid;place-items:center;font-size:0.72rem;font-weight:800;">SKY</span>
-              <strong style="font-size:1.05rem;letter-spacing:0.06em;">SKYCRUMB STUDIO</strong>
-            </div>
+            <a href="./index.html" class="s25-footer-brand" aria-label="SKYCRUMB Studio">
+              <svg class="sky-logo-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#071a33"/><path d="M11 2.2H25C30.4 2.2 33.8 5.6 33.8 11V21C28.5 17.5 21.5 11.2 11 2.2Z" fill="#0369a1" opacity="0.52"/><rect x="1.6" y="1.6" width="32.8" height="32.8" rx="9.4" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.1"/><path d="M23.5 11.5C23.5 9.3 21.6 7.5 19.2 7.5C17.3 7.5 15.7 8.6 15.1 10.2C14.6 10 14 9.9 13.4 9.9C10.9 9.9 9 11.8 9 14.2C9 16.5 10.8 18.2 13.4 18.4L22.2 19C24.9 19.2 27 21.1 27 23.6C27 26.2 24.8 28.2 21.9 28.2H12.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 28.2H9.2M23.5 11.5H26.8" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/><circle cx="27.5" cy="11.5" r="2" fill="#38bdf8"/><circle cx="8.5" cy="28.2" r="2" fill="#38bdf8"/><circle class="sky-circuit-core" cx="18.2" cy="18.7" r="2.1" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.2"/></svg>
+              <span class="s25-footer-wordmark"><span class="fw-sky">SKY</span><span class="fw-crumb">CRUMB</span></span>
+            </a>
             <p style="font-size:0.8rem;line-height:1.6;color:rgba(226,241,252,0.75);max-width:300px;">
               Kết hợp trải nghiệm 3D trực quan cùng kho phần cứng &amp; mô hình decor tuyển chọn. Thiết kế vì đam mê góc máy hoàn hảo.
             </p>
             <div class="s25-footer-social" aria-label="Kênh kết nối">
-              <a class="s25-social-btn" href="./shop.html?cat=pc" aria-label="PC Studio">${ICONS.cpuUp}</a>
-              <a class="s25-social-btn" href="./shop.html?cat=decor" aria-label="Decor Figure">${ICONS.sparkles}</a>
-              <a class="s25-social-btn" href="./cart.html" aria-label="Giỏ hàng">${ICONS.cart}</a>
-              <a class="s25-social-btn" href="./login.html" aria-label="Tài khoản">${ICONS.user}</a>
+              <a class="s25-social-btn" href="https://www.facebook.com/binh.mai.79274089" target="_blank" rel="noopener noreferrer" aria-label="Facebook SKYCRUMB — Mai Bình" title="Facebook">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.1H7.7v3h2.5V21h3.3Z"/></svg>
+              </a>
+              <a class="s25-social-btn" href="https://www.tiktok.com/@cloud66564" target="_blank" rel="noopener noreferrer" aria-label="TikTok @cloud66564" title="TikTok">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.8A4.8 4.8 0 0 0 20 7.2v3.1a7.9 7.9 0 0 1-3.4-1v6.2a5.5 5.5 0 1 1-4.8-5.5v3.2a2.4 2.4 0 1 0 1.7 2.3V3h3.1c0 1 .4 2 1 2.8Z"/></svg>
+              </a>
+              <a class="s25-social-btn" href="https://www.youtube.com/@06-maibinh95" target="_blank" rel="noopener noreferrer" aria-label="YouTube @06-maibinh95" title="YouTube">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.6 2.6 0 0 0 2.4 7.2 27.6 27.6 0 0 0 2 12a27.6 27.6 0 0 0 .4 4.8 2.6 2.6 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8A27.6 27.6 0 0 0 22 12a27.6 27.6 0 0 0-.4-4.8ZM10 15V9l5.2 3L10 15Z"/></svg>
+              </a>
+              <a class="s25-social-btn" href="https://www.instagram.com/manonuadd/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @manonuadd" title="Instagram">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>
+              </a>
             </div>
           </div>
 
@@ -801,8 +1104,9 @@
           <div>
             <h4>Khách hàng &amp; Đơn hàng</h4>
             <ul>
+              <li><a href="./about.html">Về chúng tôi &amp; Hệ thống kho</a></li>
               <li><a href="./login.html">Đăng nhập / Đăng ký B2B</a></li>
-              <li><a href="./login.html#guest-track">Tra cứu Đơn hàng (SKY-88921)</a></li>
+              <li><a href="./login.html#guest-track">Tra cứu Đơn hàng</a></li>
               <li><a href="./cart.html">Giỏ hàng &amp; Bảo hiểm Ship</a></li>
               <li><a href="./shop.html?wish=1">Danh sách Yêu thích</a></li>
             </ul>
@@ -821,7 +1125,7 @@
 
         <div class="s25-footer-bottom">
           <span>&copy; 2026 SKYCRUMB Studio • Bảo hành điện tử chính hãng 36 tháng</span>
-          <span>Credits: Tư liệu &amp; hình ảnh sản phẩm tham khảo từ TTGShop, Lắc Đầu</span>
+          <span>Hotline: 0336 245 664 • Email: maibinh14042006@gmail.com • Giao hàng toàn quốc</span>
         </div>
       </div>
     `;
@@ -834,15 +1138,25 @@
     esc,
     vnd,
     productUrl,
+    getAccountScopeKey,
+    getCartStorageKey,
+    getCartMetaStorageKey,
+    getWishlistStorageKey,
     getCart,
     saveCart,
+    clearCart,
     getCartMeta,
     setCartMeta,
+    migrateGuestCartToUser,
+    triggerCartBadgeBounce,
     calcProtectionFee,
     computeSummary,
     resolveThumb,
     renderCartDrawerBody,
     getWishlist,
+    saveWishlist,
+    clearWishlist,
+    migrateGuestWishlistToUser,
     hasWish,
     toggleWish,
     openWishDrawer,
@@ -863,7 +1177,9 @@
     getOrders,
     createOrder,
     findOrder,
+    updateOrderPaymentStatus,
     syncHeaderAuthAndWish,
+    renderSharedTopbarDropdown,
     mountPromoBar,
     renderUspStrip,
     renderFooter,
@@ -871,9 +1187,37 @@
   };
 
   window.addEventListener('storage', (e) => {
-    if (Object.values(KEYS).includes(e.key)) {
-      syncHeaderAuthAndWish();
+    const k = String(e.key || '');
+    if (Object.values(KEYS).includes(k) || k.startsWith(KEYS.CART) || k.startsWith(KEYS.CART_META) || k.startsWith(KEYS.WISH)) {
+      emitSync();
     }
   });
-  window.addEventListener('DOMContentLoaded', syncHeaderAuthAndWish);
+
+  const curPath = String(window.location.pathname || '').toLowerCase();
+  const isHomePath = curPath === '/' || curPath.endsWith('/index.html');
+  if (!isHomePath) {
+    const markSubpage = () => {
+      try { sessionStorage.setItem('s25_last_subpage', window.location.pathname); } catch (_) {}
+    };
+    markSubpage();
+    window.addEventListener('pagehide', markSubpage);
+  }
+
+  function syncActiveNavPill() {
+    const p = String(window.location.pathname || '').toLowerCase();
+    let activeKey = '';
+    if (p.endsWith('/shop.html') || p.endsWith('/product.html')) activeKey = 'shop';
+    else if (p.endsWith('/about.html')) activeKey = 'about';
+    else if (p.endsWith('/pc-case-3d-game.html')) activeKey = 'game3d';
+    else if (p.endsWith('/account.html')) activeKey = 'track';
+    document.querySelectorAll('.tb-nav-link[data-nav-key]').forEach((el) => {
+      el.classList.toggle('is-active', Boolean(activeKey && el.dataset.navKey === activeKey));
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    syncHeaderAuthAndWish();
+    renderSharedTopbarDropdown();
+    syncActiveNavPill();
+  });
 })();

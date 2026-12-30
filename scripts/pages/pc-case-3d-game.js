@@ -130,7 +130,7 @@ function saveVoucher(voucherPayload) {
 async function bootDedicatedUnityLab() {
   if (!canvasEl) return;
   try {
-    setLoadUi(6, 'Đang đọc cấu hình gói Unity 6 URP...');
+    setLoadUi(6, 'Đang chuẩn bị dữ liệu phòng 3D...');
     const res = await fetch(`${UNITY_BUILD_MANIFEST_URL}?v=${Date.now()}`);
     if (!res.ok) {
       throw new Error('Không tìm thấy ./assets/unity-pc-builder/manifest.json.');
@@ -138,7 +138,7 @@ async function bootDedicatedUnityLab() {
     const meta = await res.json();
     const base = './assets/unity-pc-builder/Build/';
 
-    setLoadUi(14, 'Đang nạp trình khởi chạy Unity WebGL...');
+    setLoadUi(14, 'Đang khởi động trình mô phỏng 3D...');
     await loadExternalScript(`${base}${meta.loaderUrl}`);
     if (typeof window.createUnityInstance !== 'function') {
       throw new Error('Thiếu hàm createUnityInstance sau khi tải loader.');
@@ -155,13 +155,13 @@ async function bootDedicatedUnityLab() {
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
     };
 
-    setLoadUi(20, 'Đang tải mô hình Case PC Blender 3D & Vật liệu PBR...');
+    setLoadUi(20, 'Đang tải mô hình Case PC 3D...');
     unityInstance = await window.createUnityInstance(canvasEl, config, (progress) => {
       const scaled = 20 + progress * 80;
       const msg = progress < 0.7
-        ? 'Đang tải mô hình 14 linh kiện Blender 3D tỷ lệ 1:1...'
+        ? 'Đang tải 14 linh kiện PC 3D...'
         : progress < 0.96
-          ? 'Đang khởi tạo WebAssembly & hệ thống vật lý kéo thả...'
+          ? 'Đang khởi tạo tương tác kéo thả...'
           : 'Đang đặt 14 linh kiện ngẫu nhiên lên bàn kỹ thuật...';
       setLoadUi(scaled, msg);
     });
@@ -169,7 +169,7 @@ async function bootDedicatedUnityLab() {
     setLoadUi(100, 'Sẵn sàng lắp ráp!');
     if (loaderEl) loaderEl.classList.add('is-hidden');
   } catch (err) {
-    const msg = err && err.message ? err.message : 'Lỗi không xác định khi khởi chạy Unity WebGL.';
+    const msg = err && err.message ? err.message : 'Không thể khởi chạy phòng 3D. Vui lòng tải lại trang.';
     if (errEl) {
       errEl.hidden = false;
       errEl.textContent = msg;
@@ -295,7 +295,7 @@ applyBtnEl?.addEventListener('click', () => {
   window.S25.setCartMeta({ promoCode: activeWonVoucher.code });
   applyBtnEl.textContent = 'Đang áp dụng trong Giỏ';
   if (appliedNoteEl) {
-    appliedNoteEl.innerHTML = `Đã áp dụng mã <b>${activeWonVoucher.code}</b> (${activeWonVoucher.title}) vào Giỏ hàng — <a href="./cart.html" style="color:#38bdf8;">Kiểm tra Giỏ hàng ngay</a>.`;
+    appliedNoteEl.innerHTML = `Đã áp dụng mã <b>${activeWonVoucher.code}</b> (${activeWonVoucher.title}) vào Giỏ hàng — <a href="./cart.html" style="color:#38bdf8;">Kiểm tra Giỏ hàng ngay</a> &bull; <a href="./checkout.html?voucher=${encodeURIComponent(activeWonVoucher.code)}" style="color:#34d399;">Thanh toán ngay</a>.`;
   }
 });
 

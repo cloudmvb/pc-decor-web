@@ -63,11 +63,11 @@ body {
 .s25-topbar .tb-item .tb-caret { width: 14px; height: 14px; fill: none; transition: transform .25s ease; }
 .s25-topbar .tb-item:hover { border-color: var(--accent); box-shadow: 0 8px 22px rgba(2, 132, 199, 0.18); background: rgba(255, 255, 255, 0.96); }
 .s25-topbar .tb-item.cart-pulse { border-color: var(--accent); box-shadow: 0 0 22px rgba(2, 132, 199, 0.35); transform: scale(1.05); }
-.s25-topbar .tb-logo { font-size: 0.86rem; letter-spacing: 0.08em; padding: 0 18px 0 8px; }
+.s25-topbar .tb-logo { font-size: 0.9rem; letter-spacing: -0.025em; padding: 0 14px 0 6px; gap: 9px; }
 .s25-topbar .tb-logo .tb-mark {
-  width: 30px; height: 30px; border-radius: 50%;
+  width: 32px; height: 32px; border-radius: 9px;
   display: grid; place-items: center;
-  background: var(--accent); color: var(--accent-contrast);
+  background: transparent; color: var(--accent-contrast);
   font-size: 0.7rem; font-weight: 800;
 }
 .s25-topbar .tb-badge {

@@ -13,8 +13,16 @@ import {
   paymentMethodLabel,
   cashDirectionMeta,
   downloadCsvUtf8,
-  readMoneyVietnamese
+  downloadXlsxWorkbook,
+  readMoneyVietnamese,
+  attachMoneyInput,
+  setMoneyInputValue,
+  validateVndAmount,
+  disableNumberWheelScroll,
+  withButtonLoading,
+  bindEnterSearch
 } from './api.js';
+import { buildCashbookExcelSpec } from './analytics/excel-reports.js';
 
 const INCOME_CATEGORIES = [
   'Thu hoàn cọc / Hoàn tiền NCC',
@@ -52,20 +60,20 @@ export async function renderCashbookTab() {
   if (!initialized) {
     initialized = true;
     const dirOptions = [
-      { v: 'OPERATING_EXPENSE', label: 'Phiếu Chi Vận Hành (Thuê kho, Điện nước, Lương, Ship...)' },
+      { v: 'OPERATING_EXPENSE', label: 'Phiếu Chi Vận Hành (Thuê kho, Điện nước, Lương, Vận chuyển...)' },
       { v: 'OTHER_RECEIPT', label: 'Phiếu Thu Khác (Thu cọc, Dịch vụ, Hoàn tiền, Hỗ trợ hãng...)' },
-      { v: 'RECEIPT_FROM_CUSTOMER', label: 'Phiếu Thu Công Nợ Khách Hàng (Trừ nợ AR)' },
-      { v: 'PAYMENT_TO_SUPPLIER', label: 'Phiếu Chi Trả Nợ Nhà Cung Cấp (Trừ nợ AP)' }
+      { v: 'RECEIPT_FROM_CUSTOMER', label: 'Phiếu Thu Công Nợ Khách Hàng' },
+      { v: 'PAYMENT_TO_SUPPLIER', label: 'Phiếu Chi Trả Nợ Nhà Cung Cấp' }
     ].filter((o) => canSubmitDirection(o.v));
 
     host.innerHTML = `
       <div class="sales-toolbar">
         <div>
           <h2 style="margin:0;font-size:1.05rem;font-weight:800;letter-spacing:0.02em;">SỔ QUỸ — QUẢN LÝ PHIẾU THU &amp; PHIẾU CHI</h2>
-          <div class="admin-card-sub">Theo dõi dòng tiền thực thu / thực chi (Tiền mặt &amp; Ngân hàng), thu hồi nợ AR/AP và chi phí vận hành đa kho</div>
+          <div class="admin-card-sub">Theo dõi dòng tiền thực thu, thực chi (Tiền mặt &amp; Ngân hàng), thu hồi công nợ và chi phí vận hành</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <button type="button" class="erp-btn erp-btn-outline" id="cbExportCsvBtn">Xuất Excel (.csv)</button>
+          <button type="button" class="erp-btn erp-btn-outline" id="cbExportCsvBtn">Xuất Excel (.xlsx)</button>
           <button type="button" class="erp-btn erp-btn-navy" id="cbPrintLedgerBtn">In Sổ quỹ (A4)</button>
         </div>
       </div>
@@ -76,7 +84,7 @@ export async function renderCashbookTab() {
       <section class="admin-card">
         <div class="admin-card-head">
           <h3 class="admin-card-title">Lập Phiếu Thu / Phiếu Chi Mới</h3>
-          <span class="admin-card-sub">Kiểm tra hợp lệ 3 lớp (Form → API → SQL Server 2022) và tự động cấp mã chứng từ PT / PC</span>
+          <span class="admin-card-sub">Tự động cấp mã chứng từ Phiếu Thu (PT) / Phiếu Chi (PC) và cập nhật công nợ</span>
         </div>
         <div id="cbFormBanner" class="erp-alert-banner"></div>
         <form id="cbForm" novalidate>
@@ -89,7 +97,7 @@ export async function renderCashbookTab() {
             </div>
             <div class="admin-field">
               <label for="cbAmount">Số tiền (VNĐ) <span class="req">*</span></label>
-              <input type="number" id="cbAmount" class="admin-input" min="1" step="1" placeholder="VD: 1500000" />
+              <input type="text" inputmode="numeric" id="cbAmount" class="admin-input" placeholder="VD: 1.500.000 hoặc 1.5tr" />
             </div>
             <div class="admin-field">
               <label for="cbMethod">Phương thức thanh toán <span class="req">*</span></label>
@@ -102,7 +110,7 @@ export async function renderCashbookTab() {
 
             <!-- Customer Debt Receipt Fields -->
             <div class="admin-field span-2" id="cbCustWrap" style="display:none;">
-              <label for="cbCustomerId">Khách hàng đang có công nợ (AR) <span class="req">*</span></label>
+              <label for="cbCustomerId">Khách hàng đang có công nợ <span class="req">*</span></label>
               <div style="display:flex;gap:8px;align-items:center;">
                 <select id="cbCustomerId" class="admin-select" style="flex:1;"></select>
                 <button type="button" class="erp-btn sm erp-btn-outline" id="cbFillCustDebtBtn">Thu hết nợ</button>
@@ -112,13 +120,13 @@ export async function renderCashbookTab() {
             <div class="admin-field span-2" id="cbInvWrap" style="display:none;">
               <label for="cbInvoiceId">Áp dụng cho Hóa đơn (tùy chọn)</label>
               <select id="cbInvoiceId" class="admin-select">
-                <option value="">Tự động trừ nợ FIFO (Hóa đơn cũ nhất trước)</option>
+                <option value="">Tự động trừ vào hóa đơn cũ nhất trước</option>
               </select>
             </div>
 
             <!-- Supplier Debt Payment Fields -->
             <div class="admin-field span-2" id="cbSupWrap" style="display:none;">
-              <label for="cbSupplierId">Nhà cung cấp đang có công nợ (AP) <span class="req">*</span></label>
+              <label for="cbSupplierId">Nhà cung cấp đang có công nợ <span class="req">*</span></label>
               <div style="display:flex;gap:8px;align-items:center;">
                 <select id="cbSupplierId" class="admin-select" style="flex:1;"></select>
                 <button type="button" class="erp-btn sm erp-btn-outline" id="cbFillSupDebtBtn">Trả hết nợ</button>
@@ -128,7 +136,7 @@ export async function renderCashbookTab() {
             <div class="admin-field span-2" id="cbRecWrap" style="display:none;">
               <label for="cbReceiptId">Áp dụng cho Phiếu nhập (tùy chọn)</label>
               <select id="cbReceiptId" class="admin-select">
-                <option value="">Tự động trừ nợ FIFO (Phiếu nhập cũ nhất trước)</option>
+                <option value="">Tự động trừ vào phiếu nhập cũ nhất trước</option>
               </select>
             </div>
 
@@ -214,6 +222,18 @@ export async function renderCashbookTab() {
     `;
 
     bindCashbookEvents();
+    disableNumberWheelScroll(host);
+    attachMoneyInput(document.getElementById('cbAmount'), {
+      min: 1,
+      showWords: true,
+      quickChips: [
+        { label: '500k', value: 500000 },
+        { label: '1tr', value: 1000000 },
+        { label: '5tr', value: 5000000 },
+        { label: '10tr', value: 10000000 }
+      ]
+    });
+    bindEnterSearch(document.getElementById('cbFilterQ'), loadCashbookTable);
   }
 
   await Promise.all([refreshCustomersCache(), refreshSuppliersCache()]);
@@ -243,13 +263,13 @@ function bindCashbookEvents() {
   document.getElementById('cbInvoiceId')?.addEventListener('change', () => {
     const invId = Number(document.getElementById('cbInvoiceId')?.value || 0);
     const found = customerOpenInvoices.find((x) => Number(x.id) === invId);
-    if (found) document.getElementById('cbAmount').value = Math.round(Number(found.debt_amount || 0));
+    if (found) setMoneyInputValue(document.getElementById('cbAmount'), Math.round(Number(found.debt_amount || 0)));
   });
   document.getElementById('cbFillCustDebtBtn')?.addEventListener('click', () => {
     const custId = Number(document.getElementById('cbCustomerId')?.value || 0);
     const c = (ERP.customersCache || []).find((x) => Number(x.id) === custId);
     if (c && Number(c.receivable_debt) > 0) {
-      document.getElementById('cbAmount').value = Math.round(Number(c.receivable_debt));
+      setMoneyInputValue(document.getElementById('cbAmount'), Math.round(Number(c.receivable_debt)));
     }
   });
 
@@ -257,19 +277,20 @@ function bindCashbookEvents() {
   document.getElementById('cbReceiptId')?.addEventListener('change', () => {
     const recId = Number(document.getElementById('cbReceiptId')?.value || 0);
     const found = supplierOpenReceipts.find((x) => Number(x.id) === recId);
-    if (found) document.getElementById('cbAmount').value = Math.round(Number(found.debt_amount || 0));
+    if (found) setMoneyInputValue(document.getElementById('cbAmount'), Math.round(Number(found.debt_amount || 0)));
   });
   document.getElementById('cbFillSupDebtBtn')?.addEventListener('click', () => {
     const supId = Number(document.getElementById('cbSupplierId')?.value || 0);
     const s = (ERP.suppliersCache || []).find((x) => Number(x.id) === supId);
     if (s && Number(s.payable_debt) > 0) {
-      document.getElementById('cbAmount').value = Math.round(Number(s.payable_debt));
+      setMoneyInputValue(document.getElementById('cbAmount'), Math.round(Number(s.payable_debt)));
     }
   });
 
   document.getElementById('cbForm')?.addEventListener('submit', handleCreateCashVoucher);
   document.getElementById('cbResetBtn')?.addEventListener('click', () => {
     document.getElementById('cbForm')?.reset();
+    setMoneyInputValue(document.getElementById('cbAmount'), '');
     setBanner('cbFormBanner', '', '');
     syncDirectionFields();
   });
@@ -359,7 +380,7 @@ async function onSelectCustomerDebt() {
   customerOpenInvoices = [];
   if (!custId) {
     if (hint) hint.textContent = 'Hiện không có khách hàng nào còn công nợ phải thu.';
-    if (invSel) invSel.innerHTML = '<option value="">Tự động trừ nợ FIFO</option>';
+    if (invSel) invSel.innerHTML = '<option value="">Tự động trừ vào hóa đơn cũ nhất trước</option>';
     return;
   }
   const c = (ERP.customersCache || []).find((x) => Number(x.id) === custId);
@@ -368,7 +389,7 @@ async function onSelectCustomerDebt() {
     const res = await apiFetch('/api/sales');
     customerOpenInvoices = (res.items || []).filter((s) => Number(s.customer_id) === custId && Number(s.debt_amount || 0) > 0);
     if (invSel) {
-      invSel.innerHTML = '<option value="">Tự động trừ nợ FIFO (Hóa đơn cũ nhất trước)</option>' +
+      invSel.innerHTML = '<option value="">Tự động trừ vào hóa đơn cũ nhất trước</option>' +
         customerOpenInvoices.map((inv) => `<option value="${inv.id}">${esc(inv.invoice_code)} — Còn nợ ${vnd(inv.debt_amount)}</option>`).join('');
     }
   } catch (_) {}
@@ -381,7 +402,7 @@ async function onSelectSupplierDebt() {
   supplierOpenReceipts = [];
   if (!supId) {
     if (hint) hint.textContent = 'Hiện không có nhà cung cấp nào còn công nợ phải trả.';
-    if (recSel) recSel.innerHTML = '<option value="">Tự động trừ nợ FIFO</option>';
+    if (recSel) recSel.innerHTML = '<option value="">Tự động trừ vào phiếu nhập cũ nhất trước</option>';
     return;
   }
   const s = (ERP.suppliersCache || []).find((x) => Number(x.id) === supId);
@@ -390,7 +411,7 @@ async function onSelectSupplierDebt() {
     const res = await apiFetch('/api/purchases');
     supplierOpenReceipts = (res.items || []).filter((p) => Number(p.supplier_id) === supId && Number(p.debt_amount || 0) > 0);
     if (recSel) {
-      recSel.innerHTML = '<option value="">Tự động trừ nợ FIFO (Phiếu nhập cũ nhất trước)</option>' +
+      recSel.innerHTML = '<option value="">Tự động trừ vào phiếu nhập cũ nhất trước</option>' +
         supplierOpenReceipts.map((pr) => `<option value="${pr.id}">${esc(pr.receipt_code)} — Còn nợ ${vnd(pr.debt_amount)}</option>`).join('');
     }
   } catch (_) {}
@@ -401,15 +422,15 @@ async function handleCreateCashVoucher(e) {
   setBanner('cbFormBanner', '', '');
 
   const tx_direction = document.getElementById('cbDirection').value;
-  const rawAmt = document.getElementById('cbAmount').value;
-  const amount = Number(rawAmt);
+  const amtCheck = validateVndAmount(document.getElementById('cbAmount').value, { required: true, min: 1, label: 'Số tiền' });
   const payment_method = document.getElementById('cbMethod').value;
   const note = document.getElementById('cbNote').value.trim();
 
-  if (!rawAmt || !Number.isFinite(amount) || amount < 1) {
-    setBanner('cbFormBanner', 'err', 'Vui lòng nhập số tiền hợp lệ lớn hơn 0.');
+  if (!amtCheck.ok) {
+    setBanner('cbFormBanner', 'err', amtCheck.error || 'Vui lòng nhập số tiền hợp lệ lớn hơn 0.');
     return;
   }
+  const amount = amtCheck.value;
 
   const payload = { tx_direction, amount, payment_method, note };
 
@@ -465,23 +486,22 @@ async function handleCreateCashVoucher(e) {
   }
 
   const btn = document.getElementById('cbSubmitBtn');
-  btn.disabled = true;
-  try {
-    const res = await apiFetch('/api/payments', { method: 'POST', body: payload });
-    showToast(res.message || 'Đã ghi nhận phiếu thu/chi.', 'ok');
-    setBanner('cbFormBanner', 'ok', res.message);
-    document.getElementById('cbAmount').value = '';
-    document.getElementById('cbNote').value = '';
-    if (document.getElementById('cbCounterparty')) document.getElementById('cbCounterparty').value = '';
-    await Promise.all([refreshCustomersCache(), refreshSuppliersCache()]);
-    populatePartnerDebtSelects();
-    await syncDirectionFields();
-    await loadCashbookTable();
-  } catch (err) {
-    setBanner('cbFormBanner', 'err', err.message);
-  } finally {
-    btn.disabled = false;
-  }
+  await withButtonLoading(btn, 'Đang ghi sổ quỹ...', async () => {
+    try {
+      const res = await apiFetch('/api/payments', { method: 'POST', body: payload });
+      showToast(res.message || 'Đã ghi nhận phiếu thu/chi.', 'ok');
+      setBanner('cbFormBanner', 'ok', res.message);
+      setMoneyInputValue(document.getElementById('cbAmount'), '');
+      document.getElementById('cbNote').value = '';
+      if (document.getElementById('cbCounterparty')) document.getElementById('cbCounterparty').value = '';
+      await Promise.all([refreshCustomersCache(), refreshSuppliersCache()]);
+      populatePartnerDebtSelects();
+      await syncDirectionFields();
+      await loadCashbookTable();
+    } catch (err) {
+      setBanner('cbFormBanner', 'err', err.message);
+    }
+  });
 }
 
 async function loadCashbookTable() {
@@ -620,11 +640,11 @@ async function viewPaymentVoucher(id) {
       <div class="erp-voucher-a4-head">
         <div>
           <div style="font-size:1.05rem;font-weight:800;color:#071a33;">CÔNG TY TNHH CÔNG NGHỆ SKYCRUMB STUDIO</div>
-          <div style="font-size:0.78rem;color:#476282;">Hệ thống Quản trị Doanh nghiệp &amp; Đa kho Toàn quốc (5 Hubs)</div>
+          <div style="font-size:0.78rem;color:#476282;">Hệ thống Cửa hàng &amp; Kho vận SKYCRUMB Studio</div>
           <div style="font-size:0.75rem;color:#64748b;">Trụ sở: Tòa nhà SKYCRUMB Lab, Q. Cầu Giấy, Hà Nội • Hotline: 1900 8868</div>
         </div>
         <div style="text-align:right;font-size:0.79rem;">
-          <div><b>Mẫu số:</b> ${isIncome ? '01-TT' : '02-TT'} (TT200)</div>
+          <div><b>Mẫu số:</b> ${isIncome ? '01-TT' : '02-TT'}</div>
           <div><b>Số chứng từ:</b> <span style="color:#0369a1;font-weight:800;">${esc(r.payment_code)}</span></div>
           <div><b>Giờ lập:</b> ${esc(r.created_at)}</div>
         </div>
@@ -664,23 +684,20 @@ function exportCashbookCsv() {
     showToast('Chưa có chứng từ nào trong danh sách để xuất Excel.', 'err');
     return;
   }
-  const headers = ['Mã chứng từ', 'Thời gian', 'Loại giao dịch', 'Dòng tiền', 'Hạng mục', 'Đối tượng nộp/nhận', 'Chứng từ gốc', 'Phương thức', 'Số tiền (VNĐ)', 'Người lập', 'Ghi chú'];
-  const rows = cashbookRows.map((r) => [
-    r.payment_code,
-    r.created_at,
-    cashDirectionMeta(r.tx_direction).label,
-    r.flow_type === 'IN' ? 'Thu vào' : 'Chi ra',
-    r.display_category,
-    r.display_counterparty,
-    r.display_ref,
-    paymentMethodLabel(r.payment_method),
-    r.flow_type === 'IN' ? r.amount : -r.amount,
-    r.created_by_name || '---',
-    r.note || ''
-  ]);
+  const from = document.getElementById('cbFilterFrom')?.value || '';
+  const to = document.getElementById('cbFilterTo')?.value || '';
+  const periodLabel = (from || to) ? `Từ ${from || '...'} đến ${to || '...'}` : 'Toàn bộ chứng từ theo bộ lọc hiện tại';
   const stamp = new Date().toISOString().slice(0, 10);
-  downloadCsvUtf8(`skycrumb_so_quy_thu_chi_${stamp}.csv`, headers, rows);
-  showToast(`Đã xuất file Excel (.csv) gồm ${cashbookRows.length} chứng từ thu chi.`, 'ok');
+  downloadXlsxWorkbook(
+    `skycrumb_so_quy_thu_chi_${stamp}.xlsx`,
+    buildCashbookExcelSpec(cashbookRows, cashbookSummary, {
+      periodLabel,
+      creator: ERP.user?.full_name || 'Quản trị hệ thống',
+      directionMetaFn: cashDirectionMeta,
+      methodLabelFn: paymentMethodLabel
+    })
+  );
+  showToast(`Đã xuất file Excel (.xlsx) gồm ${cashbookRows.length} chứng từ thu chi.`, 'ok');
 }
 
 function openCashbookPrintLedger() {

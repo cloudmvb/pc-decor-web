@@ -29,7 +29,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: linear-gradient(90deg, #07172d 0%, #0b2242 50%, #07172d 100%);
+  background: linear-gradient(90deg, #0b1829 0%, #13253c 50%, #0b1829 100%);
   border-bottom: 1px solid rgba(56, 189, 248, 0.24);
   z-index: 10;
 }
@@ -48,6 +48,8 @@ html, body {
   line-height: 1.15;
 }
 .lab3d-kicker {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 0.64rem;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -60,6 +62,8 @@ html, body {
 }
 
 .lab3d-pill {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -153,8 +157,8 @@ html, body {
   padding: 28px;
   text-align: center;
   background:
-    radial-gradient(620px 340px at 50% 35%, rgba(2, 132, 199, 0.3), transparent 72%),
-    linear-gradient(160deg, #061326 0%, #0b2548 100%);
+    radial-gradient(620px 340px at 50% 35%, rgba(2, 132, 199, 0.28), transparent 72%),
+    linear-gradient(160deg, #08111d 0%, #0f223a 100%);
   transition: opacity 0.35s ease, visibility 0.35s ease;
 }
 .lab3d-loader.is-hidden {
@@ -163,6 +167,8 @@ html, body {
   pointer-events: none;
 }
 .lab3d-loader-badge {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   padding: 5px 14px;
   border-radius: 999px;
   background: rgba(56, 189, 248, 0.16);
@@ -199,7 +205,8 @@ html, body {
   transition: width 0.18s ease-out;
 }
 .lab3d-pct {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 0.92rem;
   font-weight: 800;
   color: #7dd3fc;
@@ -223,8 +230,8 @@ html, body {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(5, 13, 28, 0.78);
-  backdrop-filter: blur(10px);
+  background: rgba(6, 16, 32, 0.78);
+  backdrop-filter: none;
 }
 .lab3d-modal-backdrop[hidden] {
   display: none;
@@ -232,9 +239,9 @@ html, body {
 
 .lab3d-modal-card {
   width: min(640px, 96vw);
-  border-radius: 24px;
+  border-radius: 12px;
   padding: 26px 28px;
-  background: linear-gradient(155deg, #0b1c38 0%, #0f294d 100%);
+  background: linear-gradient(155deg, #0b1829 0%, #102239 100%);
   border: 1.5px solid rgba(56, 189, 248, 0.36);
   box-shadow: 0 28px 64px rgba(0, 0, 0, 0.55);
   color: #f8fafc;
@@ -253,6 +260,8 @@ html, body {
   flex-wrap: wrap;
 }
 .lab3d-tier-badge {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   padding: 5px 12px;
   border-radius: 999px;
   background: rgba(56, 189, 248, 0.16);
@@ -262,6 +271,8 @@ html, body {
   font-weight: 800;
 }
 .lab3d-hint-badge {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   padding: 5px 12px;
   border-radius: 999px;
   background: rgba(245, 158, 11, 0.16);
@@ -272,7 +283,7 @@ html, body {
 }
 .lab3d-roll-box {
   padding: 22px;
-  border-radius: 16px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px dashed rgba(56, 189, 248, 0.45);
   display: flex;
@@ -293,7 +304,7 @@ html, body {
   justify-content: space-between;
   gap: 16px;
   padding: 18px 20px;
-  border-radius: 16px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(52, 211, 153, 0.35);
 }
@@ -309,10 +320,11 @@ html, body {
 }
 .lab3d-won-code {
   padding: 10px 18px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: #0284c7;
   color: #ffffff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 1.15rem;
   font-weight: 800;
   letter-spacing: 0.06em;

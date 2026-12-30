@@ -43,9 +43,332 @@ window.checkPwdRules = () => {
   document.getElementById('ruleNum').classList.toggle('ok', /\d/.test(v));
 };
 
-window.toggleForgotBox = () => {
-  const box = document.getElementById('forgotPwdPanel');
-  box.style.display = box.style.display === 'none' ? 'block' : 'none';
+let fpState = {
+  step: 1,
+  requestId: '',
+  resetToken: '',
+  identifier: '',
+  maskedTarget: '',
+  accountLabel: '',
+  expiresAt: 0,
+  resendAt: 0,
+  timerId: null
+};
+
+function showFpMsg(type, text) {
+  const box = document.getElementById('fpMsgBox');
+  if (!box) return;
+  if (!type || !text) {
+    box.className = 'auth-msg-box';
+    box.textContent = '';
+    return;
+  }
+  box.className = 'auth-msg-box ' + type;
+  box.textContent = text;
+}
+
+function stopFpTimer() {
+  if (fpState.timerId) {
+    clearInterval(fpState.timerId);
+    fpState.timerId = null;
+  }
+}
+
+function updateFpStepper(step) {
+  fpState.step = step;
+  [1, 2, 3].forEach((n) => {
+    const el = document.getElementById(`fpStepInd${n}`);
+    if (!el) return;
+    el.classList.toggle('active', n === step);
+    el.classList.toggle('done', n < step);
+  });
+  const f1 = document.getElementById('fpStep1Form');
+  const f2 = document.getElementById('fpStep2Form');
+  const f3 = document.getElementById('fpStep3Form');
+  if (f1) f1.style.display = step === 1 ? 'block' : 'none';
+  if (f2) f2.style.display = step === 2 ? 'block' : 'none';
+  if (f3) f3.style.display = step === 3 ? 'block' : 'none';
+}
+
+function tickFpCountdown() {
+  const cdEl = document.getElementById('fpCountdown');
+  const resendBtn = document.getElementById('fpResendOtpBtn');
+  const now = Date.now();
+  const remSec = Math.max(0, Math.ceil((fpState.expiresAt - now) / 1000));
+  const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+  const ss = String(remSec % 60).padStart(2, '0');
+  if (cdEl) {
+    cdEl.textContent = `${mm}:${ss}`;
+    cdEl.classList.toggle('is-expired', remSec === 0);
+  }
+  if (resendBtn) {
+    const waitResend = Math.max(0, Math.ceil((fpState.resendAt - now) / 1000));
+    if (waitResend > 0 && remSec > 0) {
+      resendBtn.disabled = true;
+      resendBtn.textContent = `Gửi lại mã (${waitResend}s)`;
+    } else {
+      resendBtn.disabled = false;
+      resendBtn.textContent = 'Gửi lại mã';
+    }
+  }
+  if (remSec === 0 && fpState.step === 2) {
+    stopFpTimer();
+  }
+}
+
+function startFpTimer(expiresInSec = 300) {
+  stopFpTimer();
+  const now = Date.now();
+  fpState.expiresAt = now + Math.max(30, Number(expiresInSec || 300)) * 1000;
+  fpState.resendAt = now + 15 * 1000;
+  tickFpCountdown();
+  fpState.timerId = setInterval(tickFpCountdown, 1000);
+}
+
+window.checkFpPwdRules = () => {
+  const v = document.getElementById('fpNewPassword')?.value || '';
+  document.getElementById('fpRuleLen')?.classList.toggle('ok', v.length >= 6);
+  document.getElementById('fpRuleCase')?.classList.toggle('ok', /[a-z]/.test(v) && /[A-Z]/.test(v));
+  document.getElementById('fpRuleNum')?.classList.toggle('ok', /\d/.test(v));
+};
+
+window.resetForgotToStep1 = () => {
+  stopFpTimer();
+  fpState.requestId = '';
+  fpState.resetToken = '';
+  showFpMsg('', '');
+  const otpInp = document.getElementById('fpOtpInput');
+  if (otpInp) otpInp.value = '';
+  const demoBox = document.getElementById('fpDemoBox');
+  if (demoBox) demoBox.style.display = 'none';
+  updateFpStepper(1);
+  document.getElementById('fpIdentifier')?.focus();
+};
+
+window.openForgotView = () => {
+  const signedCard = document.getElementById('signedInCard');
+  const guestCard = document.getElementById('guestAuthCard');
+  if (signedCard && !window.S25.getUser()) signedCard.style.display = 'none';
+  if (guestCard && !window.S25.getUser()) guestCard.style.display = 'block';
+  const mainView = document.getElementById('authMainView');
+  const fpView = document.getElementById('forgotPwdView');
+  if (mainView) mainView.style.display = 'none';
+  if (fpView) fpView.style.display = 'flex';
+  const curId = document.getElementById('authEmail')?.value.trim() || '';
+  const fpInp = document.getElementById('fpIdentifier');
+  if (fpInp && curId && !fpInp.value) fpInp.value = curId;
+  window.resetForgotToStep1();
+};
+
+window.closeForgotView = () => {
+  stopFpTimer();
+  const mainView = document.getElementById('authMainView');
+  const fpView = document.getElementById('forgotPwdView');
+  if (fpView) fpView.style.display = 'none';
+  if (mainView) mainView.style.display = 'block';
+  showFpMsg('', '');
+};
+
+window.toggleForgotBox = (forceOpen) => {
+  const fpView = document.getElementById('forgotPwdView');
+  const isOpen = fpView && fpView.style.display !== 'none';
+  const open = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
+  if (open) window.openForgotView();
+  else window.closeForgotView();
+};
+
+function applyOtpChallengePayload(data, identifier) {
+  fpState.requestId = data.request_id || '';
+  fpState.identifier = identifier;
+  fpState.maskedTarget = data.masked_target || '';
+  fpState.accountLabel = data.account_label || '';
+  fpState.resetToken = '';
+
+  const targetEl = document.getElementById('fpTargetInfo');
+  if (targetEl) {
+    const targetPrefix = data.delivery_mode === 'SMTP_EMAIL' ? 'Email nhận OTP' : 'Đích nhận';
+    targetEl.innerHTML = `Tài khoản: <b>${window.S25.esc(fpState.accountLabel)}</b><br/>${targetPrefix}: <b>${window.S25.esc(fpState.maskedTarget)}</b>`;
+  }
+
+  const demoBox = document.getElementById('fpDemoBox');
+  const demoCode = document.getElementById('fpDemoOtpCode');
+  const autofillBtn = document.getElementById('fpAutofillOtpBtn');
+  if (demoBox && demoCode && data.demo_otp) {
+    demoCode.textContent = data.demo_otp;
+    demoBox.style.display = 'flex';
+    if (autofillBtn) {
+      autofillBtn.onclick = () => {
+        const otpInp = document.getElementById('fpOtpInput');
+        if (otpInp) {
+          otpInp.value = data.demo_otp;
+          otpInp.focus();
+        }
+      };
+    }
+  } else if (demoBox) {
+    demoBox.style.display = 'none';
+  }
+
+  const otpInp = document.getElementById('fpOtpInput');
+  if (otpInp) otpInp.value = '';
+  updateFpStepper(2);
+  startFpTimer(data.expires_in_seconds || 300);
+  showFpMsg('ok', data.message || 'Đã tạo mã OTP 6 chữ số.');
+  otpInp?.focus();
+}
+
+window.handleFpRequestOtp = async (e) => {
+  e.preventDefault();
+  const identifier = document.getElementById('fpIdentifier')?.value.trim() || '';
+  if (identifier.length < 2) {
+    showFpMsg('err', 'Vui lòng nhập Email, Số điện thoại hoặc Tên đăng nhập.');
+    return false;
+  }
+  const btn = document.getElementById('fpSendOtpBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Đang tìm tài khoản & tạo OTP...';
+  }
+  showFpMsg('', '');
+  try {
+    const resp = await fetch('/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || 'Không thể gửi mã OTP.');
+    applyOtpChallengePayload(data, identifier);
+  } catch (err) {
+    showFpMsg('err', err.message || 'Lỗi kết nối máy chủ.');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Gửi mã xác thực OTP';
+    }
+  }
+  return false;
+};
+
+window.handleFpResendOtp = async () => {
+  if (!fpState.identifier) {
+    window.resetForgotToStep1();
+    return;
+  }
+  const resendBtn = document.getElementById('fpResendOtpBtn');
+  if (resendBtn) {
+    resendBtn.disabled = true;
+    resendBtn.textContent = 'Đang gửi lại...';
+  }
+  try {
+    const resp = await fetch('/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: fpState.identifier })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || 'Không thể gửi lại mã OTP.');
+    applyOtpChallengePayload(data, fpState.identifier);
+  } catch (err) {
+    showFpMsg('err', err.message || 'Không thể gửi lại mã OTP.');
+    tickFpCountdown();
+  }
+};
+
+window.handleFpVerifyOtp = async (e) => {
+  e.preventDefault();
+  const otpInp = document.getElementById('fpOtpInput');
+  const otp = (otpInp?.value || '').replace(/\D/g, '').slice(0, 6);
+  if (!/^\d{6}$/.test(otp)) {
+    showFpMsg('err', 'Mã OTP phải gồm đúng 6 chữ số.');
+    otpInp?.focus();
+    return false;
+  }
+  const btn = document.getElementById('fpVerifyOtpBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Đang xác thực OTP...';
+  }
+  try {
+    const resp = await fetch('/api/auth/verify-reset-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ request_id: fpState.requestId, otp })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || 'Mã OTP không chính xác.');
+    stopFpTimer();
+    fpState.resetToken = data.reset_token || '';
+    const newInp = document.getElementById('fpNewPassword');
+    const cfmInp = document.getElementById('fpConfirmPassword');
+    if (newInp) newInp.value = '';
+    if (cfmInp) cfmInp.value = '';
+    window.checkFpPwdRules();
+    updateFpStepper(3);
+    showFpMsg('ok', data.message || 'Xác thực OTP thành công. Hãy nhập mật khẩu mới.');
+    newInp?.focus();
+  } catch (err) {
+    showFpMsg('err', err.message || 'Lỗi xác thực mã OTP.');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Xác nhận mã OTP';
+    }
+  }
+  return false;
+};
+
+window.handleFpResetPassword = async (e) => {
+  e.preventDefault();
+  const newPwd = document.getElementById('fpNewPassword')?.value || '';
+  const confirmPwd = document.getElementById('fpConfirmPassword')?.value || '';
+  if (newPwd.length < 6) {
+    showFpMsg('err', 'Mật khẩu mới cần tối thiểu 6 ký tự.');
+    document.getElementById('fpNewPassword')?.focus();
+    return false;
+  }
+  if (newPwd !== confirmPwd) {
+    showFpMsg('err', 'Mật khẩu xác nhận không khớp.');
+    document.getElementById('fpConfirmPassword')?.focus();
+    return false;
+  }
+  const btn = document.getElementById('fpResetSubmitBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Đang cập nhật mật khẩu...';
+  }
+  try {
+    const resp = await fetch('/api/auth/reset-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        request_id: fpState.requestId,
+        reset_token: fpState.resetToken,
+        new_password: newPwd,
+        confirm_password: confirmPwd
+      })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || 'Không thể đặt lại mật khẩu.');
+
+    const resolvedIdentifier = data.identifier || fpState.identifier;
+    window.closeForgotView();
+    window.setAuthMode('login');
+    const emailInp = document.getElementById('authEmail');
+    const pwdInp = document.getElementById('authPassword');
+    if (emailInp && resolvedIdentifier) emailInp.value = resolvedIdentifier;
+    if (pwdInp) pwdInp.value = '';
+    showAuthMsg('ok', data.message || 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.');
+    pwdInp?.focus();
+  } catch (err) {
+    showFpMsg('err', err.message || 'Lỗi cập nhật mật khẩu.');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Cập nhật mật khẩu mới';
+    }
+  }
+  return false;
 };
 
 function showAuthMsg(type, text) {
@@ -148,7 +471,7 @@ window.handleAuthSubmit = async (e) => {
 };
 
 window.quickApiDemoLogin = async (identifier, password, autoRedirectToAdmin = false) => {
-  showAuthMsg('ok', `Đang đăng nhập tài khoản mẫu (${identifier})...`);
+  showAuthMsg('ok', `Đang đăng nhập (${identifier})...`);
   try {
     const resp = await fetch('/api/auth/login', {
       method: 'POST',
@@ -156,12 +479,12 @@ window.quickApiDemoLogin = async (identifier, password, autoRedirectToAdmin = fa
       body: JSON.stringify({ identifier, password })
     });
     const data = await resp.json();
-    if (!resp.ok) throw new Error(data.error || 'Không thể đăng nhập tài khoản mẫu.');
+    if (!resp.ok) throw new Error(data.error || 'Đăng nhập không thành công.');
     window.S25.setSession(data.token, data.user);
     if (maybeRedirectAfterLogin(data.user)) return;
     renderAuthView();
   } catch (err) {
-    showAuthMsg('err', err.message || 'Lỗi kết nối API đăng nhập.');
+    showAuthMsg('err', err.message || 'Lỗi kết nối máy chủ. Vui lòng thử lại.');
   }
 };
 
@@ -206,7 +529,7 @@ window.handleTrackOrder = async (e) => {
   // Fallback localStorage lookup
   const found = window.S25.findOrder(code, contact);
   if (!found) {
-    out.innerHTML = `<div class="auth-order-result" style="border-color:#fb7185;color:#be123c;">Không tìm thấy mã đơn <b>${window.S25.esc(code)}</b>. Thử mã mẫu <b>SKY-88921</b> hoặc <b>HD-B2B-2026-01</b>.</div>`;
+    out.innerHTML = `<div class="auth-order-result" style="border-color:#fb7185;color:#be123c;">Không tìm thấy đơn hàng với mã <b>${window.S25.esc(code)}</b>. Vui lòng kiểm tra lại mã đơn hàng.</div>`;
     return false;
   }
   out.innerHTML = `
@@ -274,5 +597,30 @@ window.S25.renderUspStrip(document.getElementById('authUspHost'));
 window.S25.renderFooter(document.getElementById('s25FooterHost'));
 initEyeButtons();
 renderAuthView();
+
+document.getElementById('fpOtpInput')?.addEventListener('input', (e) => {
+  e.target.value = String(e.target.value || '').replace(/\D/g, '').slice(0, 6);
+});
+
+function syncForgotHashRoute() {
+  if (window.location.hash === '#forgot' && !window.S25.getUser()) {
+    window.openForgotView();
+  }
+}
+syncForgotHashRoute();
+window.addEventListener('hashchange', syncForgotHashRoute);
+
+window.addEventListener('s25:sync', () => {
+  const signedCard = document.getElementById('signedInCard');
+  const u = window.S25.getUser();
+  if (!u && signedCard && signedCard.style.display !== 'none') {
+    renderAuthView();
+    return;
+  }
+  const wishEl = document.getElementById('dashWishCount');
+  const cartEl = document.getElementById('dashCartCount');
+  if (wishEl) wishEl.textContent = window.S25.getWishlist().length;
+  if (cartEl) cartEl.textContent = window.S25.computeSummary().itemCount;
+});
 
 window.renderAuthView = renderAuthView;

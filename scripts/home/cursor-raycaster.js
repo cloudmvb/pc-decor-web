@@ -21,17 +21,21 @@ import { currentGroupScreenPos } from './scroll-camera.js';
 // 6. S25 MAGNETIC CURSOR-FOLLOWING PILL
 // =========================================================================
 const cursorPillEl = document.getElementById('s25CursorPill');
+const productDrawerEl = document.getElementById('productDrawer');
+let _cursorPillVisible = false;
 
 export function updateMagneticCursorPill() {
   if (!cursorPillEl) return;
-  homeState.cursorCurX += (homeState.cursorTargetX - homeState.cursorCurX) * 0.22;
-  homeState.cursorCurY += (homeState.cursorTargetY - homeState.cursorCurY) * 0.22;
-
-  const drawerOpen = document.getElementById('productDrawer')?.classList.contains('open');
-  if (!homeState.pointerInsideWindow || drawerOpen || document.body.classList.contains('below-3d-active')) {
-    cursorPillEl.classList.remove('visible');
+  if (document.body.classList.contains('below-3d-active') || !homeState.pointerInsideWindow || (productDrawerEl && productDrawerEl.classList.contains('open'))) {
+    if (_cursorPillVisible) {
+      _cursorPillVisible = false;
+      cursorPillEl.classList.remove('visible');
+    }
     return;
   }
+
+  homeState.cursorCurX += (homeState.cursorTargetX - homeState.cursorCurX) * 0.22;
+  homeState.cursorCurY += (homeState.cursorTargetY - homeState.cursorCurY) * 0.22;
 
   if (homeState.hoveredGroupId && GROUPS_CONFIG[homeState.hoveredGroupId]) {
     const cfg = GROUPS_CONFIG[homeState.hoveredGroupId];
@@ -40,19 +44,16 @@ export function updateMagneticCursorPill() {
       homeState.lastPillKey = key;
       cursorPillEl.innerHTML = `${SITE_SVGS[cfg.svgKey] || SITE_SVGS.orbit}<span>${cfg.title}</span>${SITE_SVGS.arrowRight}`;
     }
-    cursorPillEl.classList.add('visible', 'part-hit');
-    cursorPillEl.style.transform = `translate3d(${Math.round(homeState.cursorCurX + 18)}px, ${Math.round(homeState.cursorCurY - 18)}px, 0) scale(1)`;
-  } else if (false) {
-    const key = 'm0:orbit';
-    if (homeState.lastPillKey !== key) {
-      homeState.lastPillKey = key;
-      cursorPillEl.innerHTML = `${SITE_SVGS.orbit}<span>360° Drag</span>`;
+    if (!_cursorPillVisible) {
+      _cursorPillVisible = true;
+      cursorPillEl.classList.add('visible', 'part-hit');
     }
-    cursorPillEl.classList.add('visible');
-    cursorPillEl.classList.remove('part-hit');
-    cursorPillEl.style.transform = `translate3d(${Math.round(homeState.cursorCurX + 16)}px, ${Math.round(homeState.cursorCurY - 16)}px, 0) scale(0.94)`;
+    cursorPillEl.style.transform = `translate3d(${Math.round(homeState.cursorCurX + 18)}px, ${Math.round(homeState.cursorCurY - 18)}px, 0) scale(1)`;
   } else {
-    cursorPillEl.classList.remove('visible', 'part-hit');
+    if (_cursorPillVisible) {
+      _cursorPillVisible = false;
+      cursorPillEl.classList.remove('visible', 'part-hit');
+    }
   }
 }
 
@@ -158,14 +159,20 @@ window._get3DState = () => {
   };
 };
 
+let _lastRaycastAt = 0;
+
 export function initCursorAndRaycaster() {
   frameCanvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
     homeState.cursorTargetX = e.clientX;
     homeState.cursorTargetY = e.clientY;
     homeState.pointerInsideWindow = true;
     mark3DActive();
 
     if (homeState.m0IsDragging || homeState.focusedGroupId) return;
+    const nowMs = performance.now();
+    if (nowMs - _lastRaycastAt < 32) return;
+    _lastRaycastAt = nowMs;
 
     const hit = findNearestGroupAtPoint(e.clientX, e.clientY);
     if (hit !== homeState.hoveredGroupId) {
@@ -192,7 +199,8 @@ export function initCursorAndRaycaster() {
   frameCanvas.addEventListener('pointerup', (e) => {
     mark3DActive();
     const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-    if (dist > 6) return;
+    const maxTapDist = e.pointerType === 'touch' ? 14 : 6;
+    if (dist > maxTapDist) return;
     const hit = findNearestGroupAtPoint(e.clientX, e.clientY);
     if (hit) {
       window.openCategoryDrawer(hit);

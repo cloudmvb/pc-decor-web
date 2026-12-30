@@ -40,6 +40,7 @@ body {
   background: var(--bg-gradient);
   background-attachment: fixed;
   overflow-x: hidden;
+  overflow-x: clip;
   min-height: 700vh;
   transition: background 0.4s ease, color 0.3s ease;
 }
@@ -66,6 +67,10 @@ body {
   pointer-events: none;
 }
 
+html.s25-skip-cover .s25-cover {
+  display: none !important;
+}
+
 .s25-cover-top {
   display: flex;
   justify-content: space-between;
@@ -75,6 +80,20 @@ body {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(7, 26, 51, 0.58);
+}
+
+.s25-cover-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #071a33;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.s25-cover-brand svg.sky-logo-svg {
+  width: 28px;
+  height: 28px;
+  display: block;
 }
 
 .s25-cover-counter {
@@ -130,15 +149,18 @@ body {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   z-index: 1;
   overflow: hidden;
   background: transparent;
+  touch-action: pan-y;
 }
 
 #frameCanvas {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: pan-y !important;
   filter: var(--canvas-filter);
   transition: filter 0.35s ease;
   cursor: grab;
@@ -195,24 +217,54 @@ header.top-nav {
   align-items: center;
   gap: 10px;
   font-weight: 800;
-  font-size: 0.88rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.92rem;
+  letter-spacing: -0.025em;
   color: var(--text-dark);
   background: var(--nav-bg);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  padding: 9px 16px;
+  padding: 6px 15px 6px 7px;
   border-radius: 999px;
   border: 1px solid var(--nav-border);
   text-decoration: none;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
-.brand-logo svg {
-  width: 18px;
-  height: 18px;
-  color: var(--accent);
+.brand-logo:hover {
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.22);
+}
+
+.brand-logo svg.sky-logo-svg {
+  width: 30px;
+  height: 30px;
+  fill: none !important;
   flex-shrink: 0;
+  display: block;
+}
+
+.brand-logo-wordmark {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+.brand-logo-wordmark .bw-sky {
+  color: var(--text-dark);
+}
+.brand-logo-wordmark .bw-crumb {
+  color: var(--accent);
+}
+.brand-logo-wordmark .bw-studio {
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: var(--accent);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
 }
 
 .top-right-controls {
@@ -833,6 +885,8 @@ header.top-nav {
 header.top-nav { display: none !important; }
 
 @media (max-width: 760px) {
+  body { min-height: 385vh; }
+  .scroll-snap-stop { height: 55vh; }
   header.top-nav { top: 14px; left: 16px; right: 16px; }
   .product-drawer { top: 8px; right: 8px; bottom: 8px; width: calc(100vw - 16px); }
   #s25CursorPill { display: none; }

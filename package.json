@@ -6,11 +6,13 @@
   "scripts": {
     "start": "node server.mjs",
     "start:mssql": "node -e \"process.env.DB_CLIENT='mssql'; import('./server.mjs');\"",
-    "db:migrate-mssql": "node scripts/server/migrate-sqlite-to-mssql.mjs",
-    "db:migrate-mssql:reset": "node scripts/server/migrate-sqlite-to-mssql.mjs --reset"
+    "db:migrate-mssql": "node scripts/server/cli/migrate-sqlite-to-mssql.mjs",
+    "db:migrate-mssql:reset": "node scripts/server/cli/migrate-sqlite-to-mssql.mjs --reset",
+    "test": "node --test tests/*.test.mjs",
+    "test:db": "node --test tests/db-seam.test.mjs"
   },
   "dependencies": {
-    "mssql": "^11.0.1"
+    "mssql": "^11.0.1",
+    "nodemailer": "^10.6.1"
   }
 }
-

@@ -7,8 +7,24 @@ import {
   vnd,
   num,
   showToast,
-  setBanner
+  setBanner,
+  attachMoneyInput,
+  getMoneyInputValue,
+  setMoneyInputValue,
+  validateVndAmount,
+  disableNumberWheelScroll,
+  confirmAction,
+  withButtonLoading,
+  setFormEditState,
+  flashTableRow,
+  animateRowDelete,
+  bindEnterSearch,
+  clearFormFieldErrors,
+  markFieldInvalid,
+  applyApiFieldErrors,
+  downloadXlsxWorkbook
 } from './api.js';
+import { buildProductsExcelSpec } from './analytics/excel-reports.js';
 
 let prodInit = false;
 let catInit = false;
@@ -30,16 +46,16 @@ export async function renderProductsTab() {
   if (!prodInit) {
     prodInit = true;
     host.innerHTML = `
-      <div class="admin-card">
+      <div class="admin-card" id="prodFormCard">
         <div class="admin-card-head">
-          <h2 class="admin-card-title" id="prodFormHeading">Quản lý Sản phẩm — Thêm mới / Cập nhật</h2>
-          <span class="admin-card-sub">Đồng bộ SKU danh mục chuẩn 3NF, tự động khởi tạo thẻ tồn kho tại 5 Hub toàn quốc</span>
+          <h2 class="admin-card-title" id="prodFormHeading">Thông tin Sản phẩm</h2>
+          <span class="admin-card-sub">Thêm mới hoặc cập nhật thông tin, giá bán và định mức tồn kho sản phẩm</span>
         </div>
         <div id="prodFormBanner" class="erp-alert-banner"></div>
         <form id="prodForm">
           <div class="admin-form-grid">
             <div class="admin-field">
-              <label>Mã SKU <span class="req">*</span></label>
+              <label>Mã sản phẩm <span class="req">*</span></label>
               <input type="text" id="pfSku" class="admin-input" placeholder="VD: GPU-RTX5090-01" required />
             </div>
             <div class="admin-field span-2">
@@ -60,22 +76,22 @@ export async function renderProductsTab() {
             </div>
             <div class="admin-field">
               <label>Giá vốn nhập (VNĐ) <span class="req">*</span></label>
-              <input type="number" id="pfCost" class="admin-input" min="0" step="1" value="0" required />
+              <input type="text" inputmode="numeric" id="pfCost" class="admin-input" value="0" required />
             </div>
             <div class="admin-field">
               <label>Giá bán lẻ (VNĐ) <span class="req">*</span></label>
-              <input type="number" id="pfRetail" class="admin-input" min="0" step="1" value="0" required />
+              <input type="text" inputmode="numeric" id="pfRetail" class="admin-input" value="0" required />
             </div>
             <div class="admin-field">
-              <label>Giá bán sỉ B2B (VNĐ)</label>
-              <input type="number" id="pfWholesale" class="admin-input" min="0" step="1" value="0" />
+              <label>Giá bán sỉ (VNĐ)</label>
+              <input type="text" inputmode="numeric" id="pfWholesale" class="admin-input" value="0" />
             </div>
             <div class="admin-field">
               <label>Bảo hành (Tháng)</label>
               <input type="number" id="pfWarranty" class="admin-input" min="0" max="120" value="36" />
             </div>
             <div class="admin-field">
-              <label>Ngưỡng tồn tối thiểu (ROP)</label>
+              <label>Định mức tồn tối thiểu</label>
               <input type="number" id="pfRop" class="admin-input" min="0" max="10000" value="5" />
             </div>
             <div class="admin-field">
@@ -123,6 +139,8 @@ export async function renderProductsTab() {
             </div>
           </div>
 
+          <div id="pfMarginPreview" class="erp-margin-strip"></div>
+
           <div class="admin-form-actions">
             <button type="submit" class="erp-btn erp-btn-primary" id="pfSubmitBtn">Thêm mới Sản phẩm</button>
             <button type="button" class="erp-btn erp-btn-danger" id="pfDeleteBtn" style="display:none;">Xóa sản phẩm</button>
@@ -138,8 +156,8 @@ export async function renderProductsTab() {
         </div>
         <div class="admin-form-grid">
           <div class="admin-field span-2">
-            <label>Từ khóa (SKU, Tên SP, Thông số, NCC)</label>
-            <input type="text" id="psQuery" class="admin-input" placeholder="Nhập tên, mã SKU hoặc thông số..." />
+            <label>Từ khóa (Mã hàng, Tên SP, Thông số, NCC)</label>
+            <input type="text" id="psQuery" class="admin-input" placeholder="Nhập tên, mã hàng hoặc thông số..." />
           </div>
           <div class="admin-field">
             <label>Loại hàng</label>
@@ -157,24 +175,25 @@ export async function renderProductsTab() {
             <label>Trạng thái tồn kho</label>
             <select id="psStock" class="admin-select">
               <option value="">Tất cả mức tồn</option>
-              <option value="ok">Tồn an toàn (&gt; ROP)</option>
-              <option value="low">Sắp hết hàng (&le; ROP)</option>
+              <option value="ok">Còn nhiều hàng</option>
+              <option value="low">Sắp hết hàng</option>
               <option value="out">Hết hàng (0)</option>
               <option value="alert">Tất cả cảnh báo (Thấp + Hết)</option>
             </select>
           </div>
           <div class="admin-field">
             <label>Giá lẻ từ (VNĐ)</label>
-            <input type="number" id="psMinPrice" class="admin-input" min="0" step="100000" placeholder="0" />
+            <input type="text" inputmode="numeric" id="psMinPrice" class="admin-input" placeholder="0" />
           </div>
           <div class="admin-field">
             <label>Đến giá lẻ (VNĐ)</label>
-            <input type="number" id="psMaxPrice" class="admin-input" min="0" step="100000" placeholder="200000000" />
+            <input type="text" inputmode="numeric" id="psMaxPrice" class="admin-input" placeholder="200.000.000" />
           </div>
         </div>
         <div class="admin-form-actions" style="margin-top:12px;">
           <button type="button" class="erp-btn erp-btn-navy" id="psSearchBtn">Tìm kiếm</button>
           <button type="button" class="erp-btn erp-btn-outline" id="psResetBtn">Hiển thị tất cả</button>
+          <button type="button" class="erp-btn erp-btn-outline" id="prodExportXlsxBtn">Xuất Excel (.xlsx)</button>
         </div>
       </div>
 
@@ -186,10 +205,10 @@ export async function renderProductsTab() {
             <thead>
               <tr>
                 <th>Ảnh</th>
-                <th>SKU / Sản phẩm</th>
+                <th>Mã hàng / Sản phẩm</th>
                 <th>Loại hàng &amp; NCC</th>
                 <th class="num">Giá vốn</th>
-                <th class="num">Giá lẻ / Sỉ B2B</th>
+                <th class="num">Giá lẻ / Giá sỉ</th>
                 <th class="num">Khả dụng</th>
                 <th>Trạng thái</th>
                 <th style="text-align:right;">Thao tác</th>
@@ -201,13 +220,33 @@ export async function renderProductsTab() {
       </div>
     `;
 
-    // Auto-calc wholesale price when retail changes in create mode
-    document.getElementById('pfRetail').addEventListener('input', (e) => {
-      if (!editingProductId) {
-        const retail = Number(e.target.value || 0);
-        document.getElementById('pfWholesale').value = Math.round(retail * 0.91);
+    disableNumberWheelScroll(host);
+    attachMoneyInput(document.getElementById('pfCost'), {
+      min: 0,
+      showWords: true,
+      onValueChange: () => updateProductMarginPreview()
+    });
+    attachMoneyInput(document.getElementById('pfRetail'), {
+      min: 0,
+      showWords: true,
+      onValueChange: (retail) => {
+        if (!editingProductId) {
+          const cost = Math.max(0, getMoneyInputValue(document.getElementById('pfCost'), 0));
+          const rVal = Math.max(0, Number(retail || 0));
+          const safeWholesale = rVal <= 0 ? 0 : Math.min(rVal, Math.max(cost, Math.round(rVal * 0.91)));
+          setMoneyInputValue(document.getElementById('pfWholesale'), safeWholesale);
+        }
+        updateProductMarginPreview();
       }
     });
+    attachMoneyInput(document.getElementById('pfWholesale'), {
+      min: 0,
+      showWords: true,
+      onValueChange: () => updateProductMarginPreview()
+    });
+    attachMoneyInput(document.getElementById('psMinPrice'), { allowEmpty: true, min: 0, showWords: false });
+    attachMoneyInput(document.getElementById('psMaxPrice'), { allowEmpty: true, min: 0, showWords: false });
+    bindEnterSearch(document.getElementById('psQuery'), loadProductsTable);
 
     document.getElementById('pfImgUrl').addEventListener('input', (e) => {
       document.getElementById('pfImgPreview').src = e.target.value.trim() || './assets/images/placeholders/hardware-wide.png';
@@ -253,10 +292,80 @@ export async function renderProductsTab() {
       });
       loadProductsTable();
     };
+    document.getElementById('prodExportXlsxBtn').onclick = () => {
+      if (!productsList.length) {
+        showToast('Chưa có sản phẩm trong danh sách để xuất Excel.', 'err');
+        return;
+      }
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadXlsxWorkbook(
+        `skycrumb_danh_muc_san_pham_${stamp}.xlsx`,
+        buildProductsExcelSpec(productsList, { creator: ERP.user?.full_name || 'Quản trị hệ thống' })
+      );
+      showToast(`Đã xuất ${productsList.length} sản phẩm ra Excel (.xlsx).`, 'ok');
+    };
   }
 
   populateProductDropdowns();
+  updateProductMarginPreview();
   await loadProductsTable();
+}
+
+function updateProductMarginPreview() {
+  const box = document.getElementById('pfMarginPreview');
+  if (!box) return;
+  const cost = getMoneyInputValue(document.getElementById('pfCost'), 0) || 0;
+  const retail = getMoneyInputValue(document.getElementById('pfRetail'), 0) || 0;
+  const wholesale = getMoneyInputValue(document.getElementById('pfWholesale'), 0) || 0;
+
+  const retailDiff = retail - cost;
+  const retailMarginPct = retail > 0 ? Math.round((retailDiff / retail) * 1000) / 10 : 0;
+  const wholesaleDiff = wholesale - cost;
+  const wholesaleMarginPct = wholesale > 0 ? Math.round((wholesaleDiff / wholesale) * 1000) / 10 : 0;
+
+  let cls = 'is-ok';
+  let statusText = `Biên lợi nhuận bán lẻ: <b>+${vnd(retailDiff)}</b> (${retailMarginPct}%)`;
+  if (wholesale > 0) {
+    statusText += ` • Giá sỉ B2B: <b>${wholesaleDiff >= 0 ? '+' : ''}${vnd(wholesaleDiff)}</b> (${wholesaleMarginPct}%)`;
+  } else {
+    statusText += ' • Giá sỉ B2B: <i>Áp dụng giá bán lẻ</i>';
+  }
+
+  let showSuggest = false;
+  if (retail < cost) {
+    cls = 'is-loss';
+    statusText = `<b>Cảnh báo bán lỗ:</b> Giá bán lẻ (${vnd(retail)}) thấp hơn Giá vốn nhập (${vnd(cost)}) — lỗ <b>${vnd(cost - retail)}/đơn vị</b>.`;
+    showSuggest = true;
+  } else if (wholesale > 0 && wholesale < cost) {
+    cls = 'is-loss';
+    statusText = `<b>Cảnh báo bán lỗ B2B:</b> Giá bán sỉ (${vnd(wholesale)}) thấp hơn Giá vốn nhập (${vnd(cost)}) — lỗ <b>${vnd(cost - wholesale)}/đơn vị</b>.`;
+    showSuggest = true;
+  } else if (wholesale > 0 && wholesale > retail) {
+    cls = 'is-loss';
+    statusText = `<b>Giá chưa hợp lệ:</b> Giá bán sỉ (${vnd(wholesale)}) không được cao hơn Giá bán lẻ (${vnd(retail)}).`;
+    showSuggest = true;
+  } else if (cost > 0 && retail === cost) {
+    cls = 'is-warn';
+    statusText = '<b>Hòa vốn:</b> Giá bán lẻ bằng đúng Giá vốn nhập (biên lợi nhuận 0%).';
+  }
+
+  box.className = `erp-margin-strip ${cls}`;
+  box.innerHTML = `
+    <div>${statusText}</div>
+    ${showSuggest && cost > 0 ? `<button type="button" class="erp-btn sm erp-btn-outline" id="pfAutoMarginBtn">Gợi ý giá bán (+15%)</button>` : ''}
+  `;
+
+  const suggestBtn = document.getElementById('pfAutoMarginBtn');
+  if (suggestBtn) {
+    suggestBtn.onclick = () => {
+      const nextRetail = Math.ceil((cost * 1.15) / 1000) * 1000;
+      const nextWhole = Math.min(nextRetail, Math.max(cost, Math.round(nextRetail * 0.91)));
+      setMoneyInputValue(document.getElementById('pfRetail'), nextRetail);
+      setMoneyInputValue(document.getElementById('pfWholesale'), nextWhole);
+      clearFormFieldErrors(document.getElementById('prodForm'));
+      updateProductMarginPreview();
+    };
+  }
 }
 
 function populateProductDropdowns() {
@@ -270,12 +379,16 @@ function populateProductDropdowns() {
 
   document.getElementById('psCat').innerHTML = buildSelectOptions(cats, 'id', (c) => c.name, 'Tất cả loại hàng');
   document.getElementById('psSup').innerHTML = buildSelectOptions(sups, 'id', (s) => s.name, 'Tất cả nhà cung cấp');
-  document.getElementById('psWh').innerHTML = buildSelectOptions(whs, 'id', (w) => `${w.code} (${w.region})`, 'Tổng hợp 5 kho');
+  document.getElementById('psWh').innerHTML = buildSelectOptions(whs, 'id', (w) => `${w.code} (${w.region})`, 'Tất cả kho');
 }
 
 function resetProductForm() {
   editingProductId = null;
   document.getElementById('prodForm').reset();
+  clearFormFieldErrors(document.getElementById('prodForm'));
+  setMoneyInputValue(document.getElementById('pfCost'), 0);
+  setMoneyInputValue(document.getElementById('pfRetail'), 0);
+  setMoneyInputValue(document.getElementById('pfWholesale'), 0);
   document.getElementById('pfUnit').value = 'Chiếc';
   document.getElementById('pfWarranty').value = '36';
   document.getElementById('pfRop').value = '5';
@@ -284,22 +397,25 @@ function resetProductForm() {
   document.getElementById('pfInitWh').disabled = false;
   document.getElementById('pfImgPreview').src = './assets/images/placeholders/hardware-wide.png';
   document.getElementById('pfImgNote').textContent = 'Sẵn sàng';
-  document.getElementById('prodFormHeading').textContent = 'Quản lý Sản phẩm — Thêm mới / Cập nhật';
+  document.getElementById('prodFormHeading').textContent = 'Thông tin Sản phẩm';
   document.getElementById('pfSubmitBtn').textContent = 'Thêm mới Sản phẩm';
   document.getElementById('pfDeleteBtn').style.display = 'none';
+  setFormEditState(document.getElementById('prodFormCard'), { editing: false });
   setBanner('prodFormBanner', '', '');
+  updateProductMarginPreview();
 }
 
 function fillProductForm(p) {
   editingProductId = p.id;
+  clearFormFieldErrors(document.getElementById('prodForm'));
   document.getElementById('pfSku').value = p.sku;
   document.getElementById('pfName').value = p.name;
   document.getElementById('pfCategory').value = String(p.category_id);
   document.getElementById('pfSupplier').value = p.supplier_id ? String(p.supplier_id) : '';
   document.getElementById('pfUnit').value = p.unit || 'Chiếc';
-  document.getElementById('pfCost').value = p.cost_price;
-  document.getElementById('pfRetail').value = p.retail_price;
-  document.getElementById('pfWholesale').value = p.wholesale_price;
+  setMoneyInputValue(document.getElementById('pfCost'), p.cost_price);
+  setMoneyInputValue(document.getElementById('pfRetail'), p.retail_price);
+  setMoneyInputValue(document.getElementById('pfWholesale'), p.wholesale_price);
   document.getElementById('pfWarranty').value = p.warranty_months;
   document.getElementById('pfRop').value = p.min_reorder_level;
   document.getElementById('pfSerial').value = String(p.track_serial ? 1 : 0);
@@ -313,22 +429,62 @@ function fillProductForm(p) {
   document.getElementById('prodFormHeading').textContent = `Đang chỉnh sửa Sản phẩm #${p.id} — ${p.sku}`;
   document.getElementById('pfSubmitBtn').textContent = 'Cập nhật Sản phẩm';
   document.getElementById('pfDeleteBtn').style.display = 'inline-flex';
+  setFormEditState(document.getElementById('prodFormCard'), {
+    editing: true,
+    label: `Đang sửa ${p.sku}`,
+    onCancel: resetProductForm
+  });
   setBanner('prodFormBanner', 'info', `Đang sửa SKU ${p.sku}. Để thay đổi tồn kho thực tế, sử dụng tab Mua hàng hoặc Kiểm kê kho.`);
+  updateProductMarginPreview();
   document.getElementById('tab-products').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 async function handleSaveProduct(e) {
   e.preventDefault();
   setBanner('prodFormBanner', '', '');
+  const prodForm = document.getElementById('prodForm');
+  clearFormFieldErrors(prodForm);
+  const costCheck = validateVndAmount(document.getElementById('pfCost').value, { required: true, min: 0, label: 'Giá vốn nhập' });
+  const retailCheck = validateVndAmount(document.getElementById('pfRetail').value, { required: true, min: 0, label: 'Giá bán lẻ' });
+  const wholesaleCheck = validateVndAmount(document.getElementById('pfWholesale').value || '0', { min: 0, label: 'Giá bán sỉ' });
+  const moneyErr = costCheck.error || retailCheck.error || wholesaleCheck.error;
+  if (moneyErr) {
+    setBanner('prodFormBanner', 'err', moneyErr);
+    return;
+  }
+
+  const wVal = wholesaleCheck.value ?? 0;
+  if (retailCheck.value < costCheck.value) {
+    const msg = `Giá bán lẻ (${vnd(retailCheck.value)}) phải lớn hơn hoặc bằng Giá vốn nhập (${vnd(costCheck.value)}) để không bán lỗ.`;
+    markFieldInvalid(document.getElementById('pfRetail'), msg);
+    markFieldInvalid(document.getElementById('pfCost'));
+    setBanner('prodFormBanner', 'err', msg);
+    return;
+  }
+  if (wVal > 0 && wVal < costCheck.value) {
+    const msg = `Giá bán sỉ B2B (${vnd(wVal)}) phải lớn hơn hoặc bằng Giá vốn nhập (${vnd(costCheck.value)}) để không bán lỗ.`;
+    markFieldInvalid(document.getElementById('pfWholesale'), msg);
+    markFieldInvalid(document.getElementById('pfCost'));
+    setBanner('prodFormBanner', 'err', msg);
+    return;
+  }
+  if (wVal > 0 && wVal > retailCheck.value) {
+    const msg = `Giá bán sỉ B2B (${vnd(wVal)}) không được cao hơn Giá bán lẻ (${vnd(retailCheck.value)}).`;
+    markFieldInvalid(document.getElementById('pfWholesale'), msg);
+    markFieldInvalid(document.getElementById('pfRetail'));
+    setBanner('prodFormBanner', 'err', msg);
+    return;
+  }
+
   const payload = {
     sku: document.getElementById('pfSku').value.trim(),
     name: document.getElementById('pfName').value.trim(),
     category_id: Number(document.getElementById('pfCategory').value),
     supplier_id: document.getElementById('pfSupplier').value ? Number(document.getElementById('pfSupplier').value) : null,
     unit: document.getElementById('pfUnit').value.trim() || 'Chiếc',
-    cost_price: Number(document.getElementById('pfCost').value),
-    retail_price: Number(document.getElementById('pfRetail').value),
-    wholesale_price: Number(document.getElementById('pfWholesale').value),
+    cost_price: costCheck.value,
+    retail_price: retailCheck.value,
+    wholesale_price: wVal,
     warranty_months: Number(document.getElementById('pfWarranty').value),
     min_reorder_level: Number(document.getElementById('pfRop').value),
     track_serial: Number(document.getElementById('pfSerial').value),
@@ -343,32 +499,51 @@ async function handleSaveProduct(e) {
     setBanner('prodFormBanner', 'err', 'Mã SKU và Tên sản phẩm cần tối thiểu 2 ký tự.');
     return;
   }
-  if (payload.cost_price < 0 || payload.retail_price < 0) {
-    setBanner('prodFormBanner', 'err', 'Giá vốn và Giá bán không được nhỏ hơn 0.');
-    return;
-  }
 
   const btn = document.getElementById('pfSubmitBtn');
-  btn.disabled = true;
-  try {
-    const res = editingProductId
-      ? await apiFetch(`/api/products/${editingProductId}`, { method: 'PUT', body: payload })
-      : await apiFetch('/api/products', { method: 'POST', body: payload });
-    showToast(res.message || 'Đã lưu sản phẩm.', 'ok');
+  let savedId = null;
+  let savedOk = false;
+  await withButtonLoading(btn, editingProductId ? 'Đang cập nhật...' : 'Đang lưu...', async () => {
+    try {
+      const prevEditId = editingProductId;
+      const res = editingProductId
+        ? await apiFetch(`/api/products/${editingProductId}`, { method: 'PUT', body: payload })
+        : await apiFetch('/api/products', { method: 'POST', body: payload });
+      savedId = res.item?.id || prevEditId;
+      savedOk = true;
+      showToast(res.message || 'Đã lưu sản phẩm.', 'ok');
+    } catch (err) {
+      applyApiFieldErrors(prodForm, err, {
+        sku: '#pfSku',
+        name: '#pfName',
+        cost_price: '#pfCost',
+        retail_price: '#pfRetail',
+        wholesale_price: '#pfWholesale'
+      });
+      setBanner('prodFormBanner', 'err', err.message);
+    }
+  });
+  if (savedOk) {
     resetProductForm();
     await refreshProductsCache();
     await loadProductsTable();
-  } catch (err) {
-    setBanner('prodFormBanner', 'err', err.message);
-  } finally {
-    btn.disabled = false;
+    if (savedId) flashTableRow(document.getElementById('prodTableBody'), `tr[data-prod-row="${savedId}"]`, 'ok');
   }
 }
 
 async function deleteProduct(id) {
-  if (!confirm('Xác nhận xóa vĩnh viễn sản phẩm này khỏi danh mục?')) return;
+  const prod = productsList.find((x) => x.id === id);
+  const ok = await confirmAction({
+    title: 'Xóa sản phẩm khỏi danh mục',
+    message: `Xác nhận xóa vĩnh viễn sản phẩm ${prod ? `[${prod.sku}] ${prod.name}` : `#${id}`}?`,
+    detail: 'Hành động này không thể hoàn tác. Hệ thống chỉ cho phép xóa sản phẩm chưa phát sinh giao dịch nhập/xuất.',
+    confirmText: 'Xóa sản phẩm',
+    variant: 'danger'
+  });
+  if (!ok) return;
   try {
     const res = await apiFetch(`/api/products/${id}`, { method: 'DELETE' });
+    await animateRowDelete(document.querySelector(`#prodTableBody tr[data-prod-row="${id}"]`));
     showToast(res.message || 'Đã xóa sản phẩm.', 'ok');
     if (editingProductId === id) resetProductForm();
     await refreshProductsCache();
@@ -386,14 +561,16 @@ async function loadProductsTable() {
     category_id: 'psCat',
     supplier_id: 'psSup',
     warehouse_id: 'psWh',
-    stock_state: 'psStock',
-    min_price: 'psMinPrice',
-    max_price: 'psMaxPrice'
+    stock_state: 'psStock'
   };
   for (const [k, id] of Object.entries(map)) {
     const v = document.getElementById(id)?.value?.trim();
     if (v) qs.set(k, v);
   }
+  const minPrice = getMoneyInputValue(document.getElementById('psMinPrice'), null);
+  const maxPrice = getMoneyInputValue(document.getElementById('psMaxPrice'), null);
+  if (minPrice !== null) qs.set('min_price', String(minPrice));
+  if (maxPrice !== null) qs.set('max_price', String(maxPrice));
 
   const res = await apiFetch(`/api/products?${qs.toString()}`);
   productsList = res.items || [];
@@ -404,10 +581,10 @@ async function loadProductsTable() {
   const lowCnt = productsList.filter((p) => p.wh_qty_available <= p.min_reorder_level).length;
 
   document.getElementById('prodKpiCards').innerHTML = `
-    <div class="sales-stat-card"><div class="sales-stat-label">Tổng SKU khớp lọc</div><div class="sales-stat-value">${num(productsList.length)}</div><div class="sales-stat-sub">Danh mục đang theo dõi</div></div>
+    <div class="sales-stat-card"><div class="sales-stat-label">Tổng mặt hàng khớp lọc</div><div class="sales-stat-value">${num(productsList.length)}</div><div class="sales-stat-sub">Danh mục đang theo dõi</div></div>
     <div class="sales-stat-card ok"><div class="sales-stat-label">Tồn khả dụng</div><div class="sales-stat-value">${num(totalUnits)}</div><div class="sales-stat-sub">Đơn vị sẵn sàng xuất bán</div></div>
-    <div class="sales-stat-card navy"><div class="sales-stat-label">Giá trị vốn tồn</div><div class="sales-stat-value">${vnd(totalVal)}</div><div class="sales-stat-sub">Tính theo giá vốn bình quân MAC</div></div>
-    <div class="sales-stat-card ${lowCnt > 0 ? 'danger' : 'ok'}"><div class="sales-stat-label">Cảnh báo ROP</div><div class="sales-stat-value">${num(lowCnt)} SKU</div><div class="sales-stat-sub">Dưới hoặc bằng ngưỡng tồn tối thiểu</div></div>
+    <div class="sales-stat-card navy"><div class="sales-stat-label">Giá trị vốn tồn</div><div class="sales-stat-value">${vnd(totalVal)}</div><div class="sales-stat-sub">Tính theo giá vốn bình quân</div></div>
+    <div class="sales-stat-card ${lowCnt > 0 ? 'danger' : 'ok'}"><div class="sales-stat-label">Sắp hết hàng</div><div class="sales-stat-value">${num(lowCnt)} mặt hàng</div><div class="sales-stat-sub">Dưới hoặc bằng định mức tồn tối thiểu</div></div>
   `;
 
   const tbody = document.getElementById('prodTableBody');
@@ -421,11 +598,11 @@ async function loadProductsTable() {
     const stCls = p.wh_qty_available === 0 ? 'danger' : p.wh_qty_available <= p.min_reorder_level ? 'warn' : 'ok';
     const whMini = (p.warehouse_stocks || []).filter((w) => w.qty_on_hand > 0).map((w) => `${w.warehouse_code.replace('WH-', '')}:${w.qty_available}`).join(' • ');
     return `
-      <tr>
+      <tr data-prod-row="${p.id}">
         <td><img class="erp-thumb" src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" /></td>
         <td>
           <div style="font-weight:800;color:var(--erp-ink);">${esc(p.name)}</div>
-          <div style="font-size:0.72rem;color:var(--erp-muted);">SKU: <b>${esc(p.sku)}</b> • BH ${p.warranty_months}T ${p.track_serial ? '• Serial/IMEI' : ''}</div>
+          <div style="font-size:0.72rem;color:var(--erp-muted);">Mã: <b>${esc(p.sku)}</b> • BH ${p.warranty_months}T ${p.track_serial ? '• Serial/IMEI' : ''}</div>
           ${whMini ? `<div style="font-size:0.69rem;color:var(--erp-sky-dark);margin-top:2px;">${esc(whMini)}</div>` : ''}
         </td>
         <td>
@@ -435,11 +612,14 @@ async function loadProductsTable() {
         <td class="num">${vnd(p.cost_price)}</td>
         <td class="num">
           <div style="font-weight:800;color:var(--erp-ink);">${vnd(p.retail_price)}</div>
-          <div style="font-size:0.71rem;color:var(--erp-muted);">Sỉ: ${vnd(p.wholesale_price)}</div>
+          <div style="font-size:0.71rem;color:var(--erp-muted);">Giá sỉ: ${vnd(p.wholesale_price)}</div>
+          ${p.retail_price < p.cost_price
+            ? `<div style="margin-top:2px;"><span class="erp-badge danger">BÁN LỖ ${vnd(p.cost_price - p.retail_price)}</span></div>`
+            : `<div style="font-size:0.68rem;color:${p.retail_price === p.cost_price ? '#b45309' : '#047857'};font-weight:700;">Biên lẻ: ${p.retail_price > 0 ? Math.round(((p.retail_price - p.cost_price) / p.retail_price) * 1000) / 10 : 0}%</div>`}
         </td>
         <td class="num">
           <span class="erp-badge ${stCls}">${num(p.wh_qty_available)} ${esc(p.unit)}</span>
-          <div style="font-size:0.68rem;color:var(--erp-muted);margin-top:2px;">ROP: ${p.min_reorder_level}</div>
+          <div style="font-size:0.68rem;color:var(--erp-muted);margin-top:2px;">Tối thiểu: ${p.min_reorder_level}</div>
         </td>
         <td>${p.is_active ? '<span class="erp-badge ok">Đang bán</span>' : '<span class="erp-badge navy">Ngừng bán</span>'}</td>
         <td style="text-align:right;white-space:nowrap;">
@@ -468,10 +648,10 @@ export async function renderCategoriesTab() {
   if (!catInit) {
     catInit = true;
     host.innerHTML = `
-      <div class="admin-card">
+      <div class="admin-card" id="catFormCard">
         <div class="admin-card-head">
           <h2 class="admin-card-title" id="catFormHeading">Quản lý Loại hàng — Thêm mới / Cập nhật</h2>
-          <span class="admin-card-sub">Chuẩn hóa nhóm sản phẩm, chính sách bảo hành &amp; ngưỡng ROP mặc định</span>
+          <span class="admin-card-sub">Thiết lập nhóm sản phẩm, thời gian bảo hành và định mức tồn tối thiểu mặc định</span>
         </div>
         <div id="catFormBanner" class="erp-alert-banner"></div>
         <form id="catForm">
@@ -493,7 +673,7 @@ export async function renderCategoriesTab() {
               <input type="number" id="cfWarranty" class="admin-input" min="0" max="120" value="36" />
             </div>
             <div class="admin-field">
-              <label>Mức tồn tối thiểu ROP mặc định</label>
+              <label>Mức tồn tối thiểu mặc định</label>
               <input type="number" id="cfRop" class="admin-input" min="0" max="1000" value="5" />
             </div>
             <div class="admin-field">
@@ -533,8 +713,8 @@ export async function renderCategoriesTab() {
                 <th>Tên Loại hàng</th>
                 <th>Nhóm cha</th>
                 <th class="num">BH mặc định</th>
-                <th class="num">ROP mặc định</th>
-                <th class="num">Số SKU</th>
+                <th class="num">Tồn tối thiểu</th>
+                <th class="num">Số sản phẩm</th>
                 <th class="num">Tổng tồn</th>
                 <th>Trạng thái</th>
                 <th style="text-align:right;">Thao tác</th>
@@ -546,6 +726,8 @@ export async function renderCategoriesTab() {
       </div>
     `;
 
+    disableNumberWheelScroll(host);
+    bindEnterSearch(document.getElementById('csQuery'), loadCategoriesTable);
     document.getElementById('catForm').onsubmit = handleSaveCategory;
     document.getElementById('cfResetBtn').onclick = resetCategoryForm;
     document.getElementById('cfDeleteBtn').onclick = () => { if (editingCategoryId) deleteCategory(editingCategoryId); };
@@ -559,6 +741,7 @@ export async function renderCategoriesTab() {
 function resetCategoryForm() {
   editingCategoryId = null;
   document.getElementById('catForm').reset();
+  clearFormFieldErrors(document.getElementById('catForm'));
   document.getElementById('cfParent').value = 'Linh Kiện & Thiết Bị';
   document.getElementById('cfWarranty').value = '36';
   document.getElementById('cfRop').value = '5';
@@ -566,12 +749,15 @@ function resetCategoryForm() {
   document.getElementById('catFormHeading').textContent = 'Quản lý Loại hàng — Thêm mới / Cập nhật';
   document.getElementById('cfSubmitBtn').textContent = 'Thêm mới Loại hàng';
   document.getElementById('cfDeleteBtn').style.display = 'none';
+  setFormEditState(document.getElementById('catFormCard'), { editing: false });
   setBanner('catFormBanner', '', '');
 }
 
 async function handleSaveCategory(e) {
   e.preventDefault();
   setBanner('catFormBanner', '', '');
+  const catForm = document.getElementById('catForm');
+  clearFormFieldErrors(catForm);
   const payload = {
     code: document.getElementById('cfCode').value.trim(),
     name: document.getElementById('cfName').value.trim(),
@@ -581,23 +767,44 @@ async function handleSaveCategory(e) {
     is_active: Number(document.getElementById('cfActive').value),
     description: document.getElementById('cfDesc').value.trim()
   };
-  try {
-    const res = editingCategoryId
-      ? await apiFetch(`/api/categories/${editingCategoryId}`, { method: 'PUT', body: payload })
-      : await apiFetch('/api/categories', { method: 'POST', body: payload });
-    showToast(res.message || 'Đã lưu loại hàng.', 'ok');
+  const btn = document.getElementById('cfSubmitBtn');
+  let savedId = null;
+  let savedOk = false;
+  await withButtonLoading(btn, editingCategoryId ? 'Đang cập nhật...' : 'Đang lưu...', async () => {
+    try {
+      const prevEditId = editingCategoryId;
+      const res = editingCategoryId
+        ? await apiFetch(`/api/categories/${editingCategoryId}`, { method: 'PUT', body: payload })
+        : await apiFetch('/api/categories', { method: 'POST', body: payload });
+      savedId = res.item?.id || prevEditId;
+      savedOk = true;
+      showToast(res.message || 'Đã lưu loại hàng.', 'ok');
+    } catch (err) {
+      applyApiFieldErrors(catForm, err, { code: '#cfCode', name: '#cfName' });
+      setBanner('catFormBanner', 'err', err.message);
+    }
+  });
+  if (savedOk) {
     resetCategoryForm();
     await refreshMeta();
     await loadCategoriesTable();
-  } catch (err) {
-    setBanner('catFormBanner', 'err', err.message);
+    if (savedId) flashTableRow(document.getElementById('catTableBody'), `tr[data-cat-row="${savedId}"]`, 'ok');
   }
 }
 
 async function deleteCategory(id) {
-  if (!confirm('Xác nhận xóa loại hàng này?')) return;
+  const cat = categoriesList.find((x) => x.id === id);
+  const ok = await confirmAction({
+    title: 'Xóa loại hàng',
+    message: `Xác nhận xóa loại hàng ${cat ? `[${cat.code}] ${cat.name}` : `#${id}`}?`,
+    detail: 'Loại hàng đang chứa sản phẩm sẽ không thể xóa.',
+    confirmText: 'Xóa loại hàng',
+    variant: 'danger'
+  });
+  if (!ok) return;
   try {
     const res = await apiFetch(`/api/categories/${id}`, { method: 'DELETE' });
+    await animateRowDelete(document.querySelector(`#catTableBody tr[data-cat-row="${id}"]`));
     showToast(res.message || 'Đã xóa loại hàng.', 'ok');
     if (editingCategoryId === id) resetCategoryForm();
     await refreshMeta();
@@ -614,7 +821,7 @@ async function loadCategoriesTable() {
   categoriesList = res.items || [];
   const tbody = document.getElementById('catTableBody');
   tbody.innerHTML = categoriesList.map((c) => `
-    <tr>
+    <tr data-cat-row="${c.id}">
       <td><b>${esc(c.code)}</b></td>
       <td>
         <div style="font-weight:800;">${esc(c.name)}</div>
@@ -647,6 +854,11 @@ async function loadCategoriesTable() {
       document.getElementById('catFormHeading').textContent = `Đang chỉnh sửa Loại hàng #${c.id} — ${c.code}`;
       document.getElementById('cfSubmitBtn').textContent = 'Cập nhật Loại hàng';
       document.getElementById('cfDeleteBtn').style.display = 'inline-flex';
+      setFormEditState(document.getElementById('catFormCard'), {
+        editing: true,
+        label: `Đang sửa ${c.code}`,
+        onCancel: resetCategoryForm
+      });
       setBanner('catFormBanner', '', '');
     };
   });

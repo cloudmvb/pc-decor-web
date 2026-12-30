@@ -1,0 +1,639 @@
+/* ============================================================================
+   S25 // SKYCRUMB — ABOUT US, WAREHOUSE NETWORK & CONTACT STYLES
+   Solid #ffffff / #0b1829 surfaces (ZERO backdrop-filter), clean borders,
+   full weather-dark-nav parity.
+   ============================================================================ */
+
+.about-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* ── 1. Hero & KPI Bento ── */
+.ab-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.ab-hero-main {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(7, 26, 51, 0.12);
+  border-radius: 18px;
+  padding: 28px;
+  box-shadow: 0 12px 30px rgba(7, 48, 88, 0.08);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ab-title {
+  font-size: clamp(1.75rem, 3.1vw, 2.55rem);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+  color: #071a33;
+  margin-top: 6px;
+}
+
+.ab-lead {
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: #355070;
+}
+
+.ab-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.ab-hero-actions .sec3-btn-primary,
+.ab-hero-actions .sec3-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ab-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ab-kpi-card {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(7, 26, 51, 0.12);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 10px 26px rgba(7, 48, 88, 0.07);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ab-kpi-label {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #0284c7;
+}
+
+.ab-kpi-val {
+  font-size: clamp(1.5rem, 2.4vw, 2.05rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #071a33;
+  font-variant-numeric: tabular-nums;
+}
+
+.ab-kpi-sub {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #475569;
+}
+
+/* ── Shared Section Headings ── */
+.ab-sec-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.ab-sec-title {
+  font-size: clamp(1.35rem, 2.3vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #071a33;
+  margin-top: 4px;
+}
+
+.ab-sec-sub {
+  font-size: 0.85rem;
+  color: #475569;
+  margin-top: 6px;
+  max-width: 680px;
+  line-height: 1.5;
+}
+
+/* ── 2. Three Pillars ── */
+.ab-pillar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ab-pillar-card {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(7, 26, 51, 0.12);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 10px 26px rgba(7, 48, 88, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ab-pillar-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1.5px solid #0284c7;
+  display: grid;
+  place-items: center;
+}
+
+.ab-pillar-ico svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ab-pillar-card h3 {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #071a33;
+}
+
+.ab-pillar-card p {
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: #475569;
+}
+
+/* ── 3. Warehouses & Showrooms Grid ── */
+.ab-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ab-filter-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(7, 26, 51, 0.15);
+  background: rgba(255, 255, 255, 0.94);
+  color: #071a33;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.ab-filter-btn:hover {
+  border-color: #0284c7;
+  color: #0284c7;
+}
+
+.ab-filter-btn.is-active {
+  background: #071a33;
+  border-color: #071a33;
+  color: #ffffff;
+}
+
+.ab-wh-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ab-wh-card {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(7, 26, 51, 0.12);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 10px 26px rgba(7, 48, 88, 0.06);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.2s ease;
+}
+
+.ab-wh-card:hover {
+  border-color: #0284c7;
+  box-shadow: 0 16px 34px rgba(2, 132, 199, 0.14);
+  transform: translateY(-2px);
+}
+
+.ab-wh-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ab-wh-code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #071a33;
+  color: #ffffff;
+}
+
+.ab-wh-region {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.ab-wh-name {
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #071a33;
+  margin-top: 8px;
+}
+
+.ab-wh-role {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #0284c7;
+  margin-top: 3px;
+}
+
+.ab-wh-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.81rem;
+  line-height: 1.48;
+  color: #334155;
+}
+
+.ab-wh-meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ab-wh-meta span {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.ab-wh-meta b {
+  color: #071a33;
+  text-align: right;
+}
+
+.ab-wh-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(7, 26, 51, 0.12);
+}
+
+.ab-wh-actions .ab-copy-btn,
+.ab-wh-actions .ab-map-chip {
+  flex: 1;
+  text-align: center;
+  justify-content: center;
+}
+
+/* ── 4. Contact & Social Channels ── */
+.ab-connect {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.ab-contact-card,
+.ab-social-card {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(7, 26, 51, 0.12);
+  border-radius: 18px;
+  padding: 26px;
+  box-shadow: 0 12px 30px rgba(7, 48, 88, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ab-card-title {
+  font-size: 1.32rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #071a33;
+}
+
+.ab-card-desc {
+  font-size: 0.86rem;
+  line-height: 1.58;
+  color: #475569;
+}
+
+.ab-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ab-contact-item {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid rgba(2, 132, 199, 0.15);
+}
+
+.ab-c-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+
+.ab-c-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ab-c-link,
+.ab-c-static {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #071a33;
+  text-decoration: none;
+  word-break: break-word;
+}
+
+.ab-c-link:hover {
+  color: #0284c7;
+}
+
+.ab-copy-btn,
+.ab-map-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(2, 132, 199, 0.25);
+  background: #ffffff;
+  color: #0369a1;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ab-copy-btn:hover,
+.ab-map-chip:hover {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+.ab-copy-btn.is-copied {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.ab-contact-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.ab-contact-cta-row .sec3-btn-primary,
+.ab-contact-cta-row .sec3-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Social Channel Grid */
+.ab-social-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.ab-soc-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: #f8fafc;
+  border: 1px solid rgba(7, 26, 51, 0.12);
+  color: #071a33;
+  text-decoration: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.ab-soc-tile:hover {
+  background: #f0f9ff;
+  border-color: #0284c7;
+  transform: translateX(3px);
+}
+
+.ab-soc-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: #ffffff;
+}
+
+.ab-soc-ico svg {
+  width: 19px;
+  height: 19px;
+}
+
+.ab-soc-ico.is-fb { background: #1877f2; }
+.ab-soc-ico.is-tt { background: #0f172a; }
+.ab-soc-ico.is-yt { background: #dc2626; }
+.ab-soc-ico.is-ig { background: linear-gradient(135deg, #f59e0b 0%, #ec4899 52%, #7c3aed 100%); }
+
+.ab-soc-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ab-soc-info strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #071a33;
+}
+
+.ab-soc-info small {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.74rem;
+  color: #475569;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ab-soc-arrow {
+  font-weight: 800;
+  color: #0284c7;
+  font-size: 1rem;
+}
+
+/* ── Dark Weather Adaptation ── */
+body.s25-weather-subpage.weather-dark-nav .ab-hero-main,
+body.s25-weather-subpage.weather-dark-nav .ab-kpi-card,
+body.s25-weather-subpage.weather-dark-nav .ab-pillar-card,
+body.s25-weather-subpage.weather-dark-nav .ab-wh-card,
+body.s25-weather-subpage.weather-dark-nav .ab-contact-card,
+body.s25-weather-subpage.weather-dark-nav .ab-social-card {
+  background: rgba(15, 32, 54, 0.92);
+  border-color: rgba(147, 197, 253, 0.24);
+  color: #e2e8f0;
+}
+
+body.s25-weather-subpage.weather-dark-nav .ab-title,
+body.s25-weather-subpage.weather-dark-nav .ab-kpi-val,
+body.s25-weather-subpage.weather-dark-nav .ab-sec-title,
+body.s25-weather-subpage.weather-dark-nav .ab-pillar-card h3,
+body.s25-weather-subpage.weather-dark-nav .ab-wh-name,
+body.s25-weather-subpage.weather-dark-nav .ab-wh-meta b,
+body.s25-weather-subpage.weather-dark-nav .ab-card-title,
+body.s25-weather-subpage.weather-dark-nav .ab-c-link,
+body.s25-weather-subpage.weather-dark-nav .ab-c-static,
+body.s25-weather-subpage.weather-dark-nav .ab-soc-info strong {
+  color: #f8fafc;
+}
+
+body.s25-weather-subpage.weather-dark-nav .ab-lead,
+body.s25-weather-subpage.weather-dark-nav .ab-kpi-sub,
+body.s25-weather-subpage.weather-dark-nav .ab-sec-sub,
+body.s25-weather-subpage.weather-dark-nav .ab-pillar-card p,
+body.s25-weather-subpage.weather-dark-nav .ab-wh-meta,
+body.s25-weather-subpage.weather-dark-nav .ab-wh-meta span,
+body.s25-weather-subpage.weather-dark-nav .ab-card-desc,
+body.s25-weather-subpage.weather-dark-nav .ab-c-label,
+body.s25-weather-subpage.weather-dark-nav .ab-soc-info small {
+  color: #cbd5e1;
+}
+
+body.s25-weather-subpage.weather-dark-nav .ab-contact-item,
+body.s25-weather-subpage.weather-dark-nav .ab-soc-tile {
+  background: rgba(11, 24, 41, 0.84);
+  border-color: rgba(147, 197, 253, 0.22);
+}
+
+body.s25-weather-subpage.weather-dark-nav .ab-soc-tile:hover {
+  background: rgba(20, 42, 70, 0.96);
+  border-color: #38bdf8;
+}
+
+body.s25-weather-subpage.weather-dark-nav .ab-filter-btn {
+  background: rgba(15, 32, 54, 0.90);
+  border-color: rgba(147, 197, 253, 0.26);
+  color: #e2e8f0;
+}
+
+body.s25-weather-subpage.weather-dark-nav .ab-filter-btn.is-active {
+  background: #38bdf8;
+  border-color: #38bdf8;
+  color: #071a33;
+}
+
+body.s25-weather-subpage.weather-dark-nav .ab-copy-btn,
+body.s25-weather-subpage.weather-dark-nav .ab-map-chip {
+  background: rgba(11, 24, 41, 0.92);
+  border-color: rgba(125, 211, 252, 0.34);
+  color: #7dd3fc;
+}
+
+body.s25-weather-subpage.weather-dark-nav .ab-copy-btn:hover,
+body.s25-weather-subpage.weather-dark-nav .ab-map-chip:hover {
+  background: #38bdf8;
+  border-color: #38bdf8;
+  color: #071a33;
+}
+
+body.s25-weather-subpage.weather-dark-nav .ab-wh-code {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+body.s25-weather-subpage.weather-dark-nav .ab-wh-region {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+/* ── Responsive Breakpoints ── */
+@media (max-width: 1080px) {
+  .ab-hero {
+    grid-template-columns: 1fr;
+  }
+  .ab-wh-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ab-connect {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .ab-pillar-grid,
+  .ab-wh-grid {
+    grid-template-columns: 1fr;
+  }
+  .ab-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ab-hero-main,
+  .ab-contact-card,
+  .ab-social-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ab-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -7,7 +7,9 @@ import {
   vnd,
   num,
   showToast,
-  setBanner
+  setBanner,
+  disableNumberWheelScroll,
+  bindEnterSearch
 } from './api.js';
 
 let init = false;
@@ -39,8 +41,8 @@ export async function renderInventoryTab() {
         <div class="sales-charts-row cols-2" style="grid-template-columns:1fr 1fr;">
           <div class="admin-card" style="margin-bottom:0;">
             <div class="admin-card-head">
-              <h2 class="admin-card-title">Điều chuyển Liên kho (2 Bước: IN_TRANSIT &rarr; COMPLETED)</h2>
-              <span class="admin-card-sub">Chặn xuất quá tồn khả dụng tại kho nguồn</span>
+              <h2 class="admin-card-title">Điều chuyển Hàng giữa các Kho</h2>
+              <span class="admin-card-sub">Kiểm soát số lượng tồn khả dụng tại kho xuất</span>
             </div>
             <div id="trFormBanner" class="erp-alert-banner"></div>
             <form id="trForm">
@@ -65,8 +67,8 @@ export async function renderInventoryTab() {
                 <div class="admin-field">
                   <label>Chế độ xác nhận</label>
                   <select id="trStatus" class="admin-select">
-                    <option value="IN_TRANSIT">Xuất đi đường (IN_TRANSIT — 2 bước)</option>
-                    <option value="COMPLETED">Hoàn tất chuyển ngay (COMPLETED)</option>
+                    <option value="IN_TRANSIT">Đang vận chuyển (chờ kho nhận xác nhận)</option>
+                    <option value="COMPLETED">Hoàn tất chuyển kho ngay</option>
                   </select>
                 </div>
                 <div class="admin-field span-2">
@@ -82,8 +84,8 @@ export async function renderInventoryTab() {
 
           <div class="admin-card" style="margin-bottom:0;">
             <div class="admin-card-head">
-              <h2 class="admin-card-title">Kiểm kê &amp; Điều chỉnh Tồn kho (ADJUSTMENT)</h2>
-              <span class="admin-card-sub">Cập nhật vị trí kệ Bin &amp; ghi nhận sổ cái kiểm kê</span>
+              <h2 class="admin-card-title">Kiểm kê &amp; Điều chỉnh Tồn kho</h2>
+              <span class="admin-card-sub">Cập nhật số lượng tồn thực tế và vị trí kệ lưu trữ</span>
             </div>
             <div id="adjFormBanner" class="erp-alert-banner"></div>
             <form id="adjForm">
@@ -93,7 +95,7 @@ export async function renderInventoryTab() {
                   <select id="adjWhSel" class="admin-select" required>${whOpts}</select>
                 </div>
                 <div class="admin-field">
-                  <label>Vị trí kệ (Bin Location)</label>
+                  <label>Vị trí kệ</label>
                   <input type="text" id="adjBin" class="admin-input" value="A01-R01-B01" />
                 </div>
                 <div class="admin-field span-2">
@@ -116,19 +118,19 @@ export async function renderInventoryTab() {
             </form>
           </div>
         </div>
-      ` : '<div class="erp-alert-banner show info">Tài khoản của bạn có quyền xem tồn kho &amp; sổ cái đa điểm (INVENTORY_VIEW). Chức năng điều chuyển &amp; kiểm kê dành cho Quản trị &amp; Thủ kho.</div>'}
+      ` : '<div class="erp-alert-banner show info">Tài khoản hiện tại có quyền tra cứu tồn kho và lịch sử xuất nhập. Thao tác điều chuyển và kiểm kê dành cho Quản trị viên và Thủ kho.</div>'}
 
       <div class="admin-card" style="margin-top:18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
           <div class="erp-sub-pills" id="invSubPills">
-            <button type="button" class="erp-sub-pill active" data-inv-view="matrix">Ma trận Tồn kho 5 Hub</button>
+            <button type="button" class="erp-sub-pill active" data-inv-view="matrix">Danh sách Tồn kho</button>
             <button type="button" class="erp-sub-pill" data-inv-view="transfers">Phiếu Điều chuyển Liên kho</button>
-            <button type="button" class="erp-sub-pill" data-inv-view="ledger">Sổ cái Thẻ kho (Ledger)</button>
+            <button type="button" class="erp-sub-pill" data-inv-view="ledger">Lịch sử Xuất – Nhập kho</button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;" id="invFilterBar">
-            <input type="text" id="invQ" class="admin-input" style="width:190px;" placeholder="Tìm SKU, tên SP, mã kệ..." />
+            <input type="text" id="invQ" class="admin-input" style="width:190px;" placeholder="Tìm mã hàng, tên sản phẩm, mã kệ..." />
             <select id="invWhFilter" class="admin-select" style="width:185px;">
-              <option value="">Tất cả 5 Kho</option>
+              <option value="">Tất cả kho</option>
               ${whOpts}
             </select>
             <select id="invCatFilter" class="admin-select" style="width:165px;">
@@ -136,7 +138,7 @@ export async function renderInventoryTab() {
               ${catOpts}
             </select>
             <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;font-weight:700;cursor:pointer;">
-              <input type="checkbox" id="invAlertOnly" /> Chỉ cảnh báo ROP
+              <input type="checkbox" id="invAlertOnly" /> Chỉ hàng sắp hết
             </label>
             <button type="button" class="erp-btn erp-btn-navy" id="invFilterBtn">Lọc</button>
           </div>
@@ -167,6 +169,11 @@ export async function renderInventoryTab() {
       selectedWhId = document.getElementById('invWhFilter').value;
       refreshCurrentSubView();
     };
+    disableNumberWheelScroll(host);
+    bindEnterSearch(document.getElementById('invQ'), () => {
+      selectedWhId = document.getElementById('invWhFilter').value;
+      refreshCurrentSubView();
+    });
   }
 
   populateInvProductSelects();
@@ -347,8 +354,8 @@ function renderMatrixView(rows, kpi) {
         <thead>
           <tr>
             <th>Kho chi nhánh</th>
-            <th>Vị trí Kệ (Bin)</th>
-            <th>SKU / Sản phẩm</th>
+            <th>Vị trí Kệ</th>
+            <th>Mã hàng / Sản phẩm</th>
             <th class="num">Tồn vật lý</th>
             <th class="num">Giữ chỗ</th>
             <th class="num">Khả dụng</th>
@@ -366,7 +373,7 @@ function renderMatrixView(rows, kpi) {
               <td class="num">${num(r.qty_reserved)}</td>
               <td class="num"><b style="color:var(--erp-sky-dark);">${num(r.qty_available)}</b></td>
               <td class="num">${vnd(r.stock_value)}</td>
-              <td>${r.stock_status === 'OUT' ? '<span class="erp-badge danger">Hết hàng</span>' : r.stock_status === 'LOW' ? '<span class="erp-badge warn">Dưới ROP</span>' : '<span class="erp-badge ok">An toàn</span>'}</td>
+              <td>${r.stock_status === 'OUT' ? '<span class="erp-badge danger">Hết hàng</span>' : r.stock_status === 'LOW' ? '<span class="erp-badge warn">Sắp hết hàng</span>' : '<span class="erp-badge ok">An toàn</span>'}</td>
             </tr>`).join('')}
         </tbody>
       </table>
@@ -388,7 +395,7 @@ async function renderTransfersView() {
             <th>Mã Phiếu</th>
             <th>Ngày lập</th>
             <th>Kho xuất &rarr; Kho nhận</th>
-            <th>Danh sách SKU chuyển</th>
+            <th>Danh sách sản phẩm chuyển</th>
             <th>Lý do</th>
             <th>Trạng thái</th>
             <th style="text-align:right;">Xác nhận</th>
@@ -402,7 +409,7 @@ async function renderTransfersView() {
               <td><b>${esc(t.from_warehouse_code)}</b> &rarr; <b>${esc(t.to_warehouse_code)}</b><div style="font-size:0.71rem;color:var(--erp-muted);">${esc(t.from_warehouse_name)} &rarr; ${esc(t.to_warehouse_name)}</div></td>
               <td>${(t.items || []).map((it) => `<div><b>${esc(it.sku)}</b> x${it.qty} <span style="color:var(--erp-muted);">(${esc(it.product_name.slice(0, 34))})</span></div>`).join('')}</td>
               <td>${esc(t.reason)}</td>
-              <td>${t.status === 'COMPLETED' ? '<span class="erp-badge ok">Đã nhận đủ (COMPLETED)</span>' : '<span class="erp-badge warn">Đang đi đường (IN_TRANSIT)</span>'}</td>
+              <td>${t.status === 'COMPLETED' ? '<span class="erp-badge ok">Đã nhận đủ</span>' : '<span class="erp-badge warn">Đang vận chuyển</span>'}</td>
               <td style="text-align:right;">
                 ${t.status === 'IN_TRANSIT' && canWrite ? `<button type="button" class="erp-btn sm erp-btn-ok" data-complete-tr="${t.id}">Xác nhận nhận hàng</button>` : '<span style="font-size:0.73rem;color:var(--erp-muted);">Hoàn tất</span>'}
               </td>
@@ -428,11 +435,11 @@ async function renderTransfersView() {
 }
 
 const TX_BADGE = {
-  PURCHASE_IN: '<span class="erp-badge ok">PURCHASE_IN</span>',
-  SALE_OUT: '<span class="erp-badge info">SALE_OUT</span>',
-  TRANSFER_OUT: '<span class="erp-badge warn">TRANSFER_OUT</span>',
-  TRANSFER_IN: '<span class="erp-badge ok">TRANSFER_IN</span>',
-  ADJUSTMENT: '<span class="erp-badge navy">ADJUSTMENT</span>'
+  PURCHASE_IN: '<span class="erp-badge ok">Nhập mua hàng</span>',
+  SALE_OUT: '<span class="erp-badge info">Xuất bán hàng</span>',
+  TRANSFER_OUT: '<span class="erp-badge warn">Xuất chuyển kho</span>',
+  TRANSFER_IN: '<span class="erp-badge ok">Nhập chuyển kho</span>',
+  ADJUSTMENT: '<span class="erp-badge navy">Kiểm kê điều chỉnh</span>'
 };
 
 async function renderLedgerView(qs) {

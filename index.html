@@ -4,33 +4,70 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SKYCRUMB Studio — Custom PC &amp; Figure Studio</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%230284c7'/%3E%3Ctext x='16' y='21' font-family='sans-serif' font-size='11' font-weight='800' fill='white' text-anchor='middle'%3ESKY%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/skycrumb-favicon.svg" />
   <script>
     (function () {
       var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-      var isBackForward = !!(nav && nav.type === 'back_forward');
-      if ('scrollRestoration' in history) history.scrollRestoration = 'auto';
-      window.__S25_IS_BACK_NAV = isBackForward;
+      var navType = (nav && nav.type) || 'navigate';
+      var isBackForward = navType === 'back_forward';
+      var isReload = navType === 'reload';
       var q = new URLSearchParams(location.search);
-      if (!isBackForward && !q.has('sec') && !q.has('p') && !q.has('drawer') && !q.has('hover')) {
+      var hasExplicitTarget = q.has('sec') || q.has('p') || q.has('drawer') || q.has('hover') || (location.hash && location.hash.length > 1);
+      var fromSubpage = false;
+      if (!isReload) {
+        try {
+          if (document.referrer) {
+            var ref = new URL(document.referrer, location.href);
+            var refPath = (ref.pathname || '').toLowerCase();
+            if (ref.origin === location.origin && refPath !== '/' && !refPath.endsWith('/index.html')) {
+              fromSubpage = true;
+            }
+          }
+        } catch (_) {}
+        try {
+          if (sessionStorage.getItem('s25_last_subpage')) {
+            fromSubpage = true;
+            sessionStorage.removeItem('s25_last_subpage');
+          }
+        } catch (_) {}
+      } else {
+        try { sessionStorage.removeItem('s25_last_subpage'); } catch (_) {}
+      }
+      window.__S25_FROM_SUBPAGE = fromSubpage;
+      window.__S25_SKIP_COVER = fromSubpage || q.has('sec') || q.has('p') || q.has('drawer') || (location.hash && location.hash.length > 1);
+      window.__S25_JUMP_SEC1 = fromSubpage && !hasExplicitTarget;
+      window.__S25_IS_BACK_NAV = isBackForward && !fromSubpage;
+      if (window.__S25_SKIP_COVER) {
+        document.documentElement.classList.add('s25-skip-cover');
+      }
+      if ('scrollRestoration' in history) {
+        history.scrollRestoration = window.__S25_JUMP_SEC1 ? 'manual' : 'auto';
+      }
+      if (!window.__S25_IS_BACK_NAV && !window.__S25_JUMP_SEC1 && !hasExplicitTarget) {
         window.scrollTo(0, 0);
       }
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles/commerce.css" />
   <link rel="stylesheet" href="./styles/home-stage.css" />
   <link rel="stylesheet" href="./styles/home-sections.css" />
+  <link rel="stylesheet" href="./styles/home-s25-weather.css" />
+  <link rel="stylesheet" href="./styles/search-overlay.css" />
+  <link rel="stylesheet" href="./styles/helpcenter.css" />
 </head>
-<body data-theme="sky">
+<body data-theme="sky" class="s25-weather-home" data-weather-phase="clear">
 
   <!-- S25 STUDIO SPLITTEXT COVER LOADER (00% -> 100%) -->
   <div class="s25-cover" id="s25Cover" role="status" aria-live="polite">
     <div class="s25-cover-top">
-      <span>SKYCRUMB // STUDIO ATELIER</span>
-      <span id="s25CoverStatus">INITIALIZING GPU 3D ENGINE</span>
+      <span class="s25-cover-brand">
+        <svg class="sky-logo-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#071a33"/><path d="M11 2.2H25C30.4 2.2 33.8 5.6 33.8 11V21C28.5 17.5 21.5 11.2 11 2.2Z" fill="#0369a1" opacity="0.52"/><rect x="1.6" y="1.6" width="32.8" height="32.8" rx="9.4" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.1"/><path d="M23.5 11.5C23.5 9.3 21.6 7.5 19.2 7.5C17.3 7.5 15.7 8.6 15.1 10.2C14.6 10 14 9.9 13.4 9.9C10.9 9.9 9 11.8 9 14.2C9 16.5 10.8 18.2 13.4 18.4L22.2 19C24.9 19.2 27 21.1 27 23.6C27 26.2 24.8 28.2 21.9 28.2H12.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 28.2H9.2M23.5 11.5H26.8" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/><circle cx="27.5" cy="11.5" r="2" fill="#38bdf8"/><circle cx="8.5" cy="28.2" r="2" fill="#38bdf8"/><circle class="sky-circuit-core" cx="18.2" cy="18.7" r="2.1" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.2"/></svg>
+        <span>SKYCRUMB STUDIO</span>
+      </span>
+      <span id="s25CoverStatus">ĐANG TẢI KHÔNG GIAN 3D...</span>
     </div>
     <div class="s25-cover-counter">
       <span id="s25CoverPercent">00</span><span class="unit">%</span>
@@ -53,41 +90,68 @@
 
   <!-- ===================== CONTINUOUS FLOW BELOW 3D STAGE ===================== -->
   <div class="s25-topbar" id="s25Topbar">
-    <div class="tb-group">
-      <a class="tb-item tb-logo icon" id="tbLogo" href="#" style="--i:0;--tx:-60px;--ty:0" aria-label="SKYCRUMB Studio — Đầu trang" title="SKYCRUMB Studio — Đầu trang" onclick="event.preventDefault();window.scrollTo({top:0,behavior:'smooth'})">
-        <span class="tb-mark"><svg class="tb-svg-stroke" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 16-9 5-9-5V8l9-5 9 5Z"/><path d="m3.27 6.96 8.73 4.88 8.73-4.88"/><path d="M12 22.08V12"/></svg></span>
-      </a>
+    <a class="tb-item tb-logo" id="tbLogo" href="#" style="--i:0;--tx:-60px;--ty:0" aria-label="SKYCRUMB Studio — Đầu trang" title="SKYCRUMB Studio — Đầu trang" onclick="event.preventDefault();window.scrollTo({top:0,behavior:'smooth'})">
+      <span class="tb-mark"><svg class="sky-logo-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#071a33"/><path d="M11 2.2H25C30.4 2.2 33.8 5.6 33.8 11V21C28.5 17.5 21.5 11.2 11 2.2Z" fill="#0369a1" opacity="0.52"/><rect x="1.6" y="1.6" width="32.8" height="32.8" rx="9.4" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.1"/><path d="M23.5 11.5C23.5 9.3 21.6 7.5 19.2 7.5C17.3 7.5 15.7 8.6 15.1 10.2C14.6 10 14 9.9 13.4 9.9C10.9 9.9 9 11.8 9 14.2C9 16.5 10.8 18.2 13.4 18.4L22.2 19C24.9 19.2 27 21.1 27 23.6C27 26.2 24.8 28.2 21.9 28.2H12.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 28.2H9.2M23.5 11.5H26.8" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/><circle cx="27.5" cy="11.5" r="2" fill="#38bdf8"/><circle cx="8.5" cy="28.2" r="2" fill="#38bdf8"/><circle class="sky-circuit-core" cx="18.2" cy="18.7" r="2.1" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.2"/></svg></span>
+      <span class="tb-logo-wordmark" aria-hidden="true"><span class="tb-word-sky">SKY</span><span class="tb-word-crumb">CRUMB</span></span>
+    </a>
+
+    <nav class="tb-navpill" aria-label="Điều hướng chính">
       <div class="tb-dropdown-wrap" id="tbCatWrap">
-        <a class="tb-item tb-icon-caret tb-hide-sm" style="--i:1" href="./shop.html?cat=ALL" aria-haspopup="true" aria-label="Danh mục sản phẩm" title="Danh mục sản phẩm">
-          <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z"/></svg>
+        <a class="tb-pill-item tb-nav-cat tb-cat-btn" href="./shop.html?cat=ALL" aria-haspopup="true" aria-label="Danh mục sản phẩm" title="Danh mục sản phẩm">
+          <svg class="tb-cat-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect class="ico-fill" x="3.2" y="3.2" width="7.2" height="7.2" rx="1.8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><rect class="ico-fill" x="13.6" y="3.2" width="7.2" height="7.2" rx="1.8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><rect class="ico-fill" x="3.2" y="13.6" width="7.2" height="7.2" rx="1.8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/><rect class="ico-fill" x="13.6" y="13.6" width="7.2" height="7.2" rx="1.8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/></svg>
+          <span class="tb-cat-label">Danh mục</span>
           <svg class="tb-caret" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </a>
         <div class="tb-dropdown tb-mega-dd" id="tbCatDropdown" role="menu" aria-label="Danh mục sản phẩm"></div>
       </div>
-      <button type="button" class="tb-item icon tb-hide-sm" style="--i:2" aria-label="PC dựng sẵn" title="PC dựng sẵn" onclick="scrollToSection('sec2Builds')">
-        <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M160-120q-33 0-56.5-23.5T80-200v-440q0-33 23.5-56.5T160-720h160v-80q0-33 23.5-56.5T400-880h160q33 0 56.5 23.5T640-800v80h160q33 0 56.5 23.5T880-640v440q0 33-23.5 56.5T800-120H160Zm240-600h160v-80H400v80Z"/></svg>
-      </button>
-      <button type="button" class="tb-item icon tb-hide-sm" style="--i:3" aria-label="Phối cấu hình" title="Phối cấu hình" onclick="scrollToSection('sec3Builder')">
-        <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M444-444H240v-72h204v-204h72v204h204v72H516v204h-72v-204Z"/></svg>
-      </button>
-    </div>
-    <div class="tb-group">
-      <a class="tb-item icon" style="--i:3;--tx:60px;--ty:0" aria-label="Tìm kiếm sản phẩm" title="Tìm kiếm sản phẩm" href="./shop.html?cat=ALL&amp;focus=search">
+      <a class="tb-pill-item tb-nav-link" data-nav-key="shop" href="./shop.html?cat=ALL">Cửa hàng</a>
+      <a class="tb-pill-item tb-nav-link tb-nav-sec" data-nav-key="builder" href="#sec3Builder" onclick="event.preventDefault();document.getElementById('sec3Builder')?.scrollIntoView({behavior:'smooth'});">Phối PC 3D</a>
+      <a class="tb-pill-item tb-nav-link tb-nav-sec" data-nav-key="about" href="./about.html">Về chúng tôi</a>
+      <a class="tb-pill-item tb-nav-link tb-nav-sec" data-nav-key="track" href="./account.html#track">Tra cứu đơn</a>
+      <span class="tb-nav-sep" aria-hidden="true"></span>
+      <button type="button" class="tb-pill-item tb-nav-search" id="tbSearchBtn" data-action="open-search" aria-label="Tìm kiếm sản phẩm" title="Tìm kiếm sản phẩm (Ctrl+K)">
         <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></svg>
-      </a>
-      <button type="button" class="tb-item tb-icon-badge tb-wish-btn" id="tbWishBtn" style="--i:3.5;--tx:60px;--ty:0" aria-label="Sản phẩm yêu thích" title="Sản phẩm yêu thích" onclick="window.S25 && window.S25.openWishDrawer()">
+      </button>
+    </nav>
+
+    <div class="tb-navend">
+      <button type="button" class="tb-item tb-icon-badge tb-wish-btn" id="tbWishBtn" style="--i:2.5;--tx:60px;--ty:0" aria-label="Sản phẩm yêu thích" title="Sản phẩm yêu thích" onclick="window.S25 && window.S25.openWishDrawer()">
         <svg class="tb-svg-stroke" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg><span class="tb-badge wish-badge" id="tbWishBadge">0</span>
       </button>
-      <a class="tb-item icon tb-auth-pill" id="tbAuthLink" style="--i:4;--tx:60px;--ty:0" aria-label="Tài khoản và tra cứu đơn hàng" title="Tài khoản và tra cứu đơn hàng" href="./login.html">
+      <a class="tb-item icon tb-auth-pill" id="tbAuthLink" style="--i:3;--tx:60px;--ty:0" aria-label="Tài khoản và tra cứu đơn hàng" title="Tài khoản và tra cứu đơn hàng" href="./login.html">
         <svg class="tb-svg-stroke nzxt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="8.75" rx="4.13" ry="4.5"/><path d="M3 20.75a9.1 6.5 0 0 1 18 0"/></svg>
       </a>
-      <a class="tb-item tb-icon-badge" id="tbCartBtn" style="--i:5;--tx:60px;--ty:0" aria-label="Giỏ hàng" title="Giỏ hàng" href="./cart.html">
-        <svg class="tb-svg-stroke nzxt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1,3 5,3 7.5,16 19,16 23,7 10,7"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg><span class="tb-badge" id="tbCartBadge">0</span>
+      <span class="tb-nav-vr" aria-hidden="true"></span>
+      <a class="tb-item tb-icon-badge tb-cart-cta" id="tbCartBtn" style="--i:3.5;--tx:60px;--ty:0" aria-label="Giỏ hàng" title="Giỏ hàng" href="./cart.html">
+        <svg class="tb-svg-stroke nzxt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1,3 5,3 7.5,16 19,16 23,7 10,7"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg><span class="tb-cart-label">Giỏ hàng</span><span class="tb-badge" id="tbCartBadge">0</span>
       </a>
     </div>
   </div>
   <div class="sec1-case-scrim" id="sec1CaseScrim" aria-hidden="true"></div>
-  <div class="sec2-bg-shift" id="sec2BgShift" aria-hidden="true"></div>
+  <div class="weather-sky-backdrop" id="weatherSkyBackdrop" aria-hidden="true">
+    <div class="sec2-bg-shift weather-layer weather-cloudy" id="sec2BgShift"></div>
+    <div class="weather-layer weather-storm" id="weatherLayerStorm"></div>
+    <div class="weather-layer weather-night" id="weatherLayerNight"></div>
+    <div class="weather-layer weather-dawn" id="weatherLayerDawn"></div>
+    <div class="weather-layer weather-mist" id="weatherLayerMist"></div>
+    <canvas class="weather-rain-canvas" id="weatherRainCanvas" aria-hidden="true"></canvas>
+    <div class="weather-sun-overlay" id="weatherSunOverlay" aria-hidden="true">
+      <div class="sun-leak"></div>
+      <div class="sun-core"></div>
+      <div class="sun-rays"></div>
+      <div class="sun-rays-secondary"></div>
+    </div>
+  </div>
+  <div class="weather-sun-flare" id="weatherSunFlare" aria-hidden="true">
+    <div class="flare-streak"></div>
+    <div class="flare-star"></div>
+    <div class="flare-halo"></div>
+    <div class="flare-ghost flare-ghost-1"></div>
+    <div class="flare-ghost flare-ghost-2"></div>
+    <div class="flare-ghost flare-ghost-3"></div>
+    <div class="flare-motes"></div>
+  </div>
+  <canvas class="weather-glass-canvas" id="weatherGlassCanvas" aria-hidden="true"></canvas>
   <main class="below-3d-flow" id="below3dFlow">
     <!-- SECTION 1 — EDITORIAL STATEMENT & CATEGORY PORTAL -->
     <section class="s25-editorial" id="sec1Editorial" aria-label="SKYCRUMB Editorial Statement">
@@ -98,7 +162,7 @@
         <span class="s25-ed-line"><span>mới chỉ là khởi đầu.</span></span>
       </h2>
       <div class="s25-ed-cols">
-        <p>Chúng tôi kết hợp chuyển động 3D tương tác chuẩn <button type="button" class="s25-pill" onclick="window.scrollTo({top:0,behavior:'smooth'})">SKYCRUMB MOTION</button> cùng kho dữ liệu thực tế <a class="s25-pill" style="text-decoration:none;" href="./shop.html?cat=linh-kien-may-tinh">LINH KIỆN CHÍNH HÃNG</a> để mọi linh kiện tách lớp trên case đều liên kết tới hàng nghìn sản phẩm chính hãng.</p>
+        <p>Trải nghiệm mô hình 3D tương tác tại <button type="button" class="s25-pill" onclick="window.scrollTo({top:0,behavior:'smooth'})">SKYCRUMB STUDIO</button> kết nối trực tiếp với kho <a class="s25-pill" style="text-decoration:none;" href="./shop.html?cat=linh-kien-may-tinh">LINH KIỆN CHÍNH HÃNG</a>, giúp bạn xem nhanh từng bộ phận và chọn mua sản phẩm phù hợp.</p>
         <p>Từ PC Gaming, PC Văn Phòng, Màn hình OLED đến <a class="s25-pill" style="text-decoration:none;" href="./shop.html?cat=gaming-gear">GAMING GEAR</a> &amp; <a class="s25-pill" style="text-decoration:none;" href="./shop.html?cat=decor">MÔ HÌNH &amp; DECOR</a>, chọn nhanh danh mục để mở trang Cửa hàng chuyên biệt.</p>
       </div>
       <div class="s25-cat-strip" id="sec1CatStrip" aria-label="Truy cập nhanh danh mục cửa hàng"></div>
@@ -173,7 +237,7 @@
           <div class="sec1-kicker">04 // Hoàn thiện góc setup, phụ kiện trang trí &amp; mô hình</div>
           <h2 class="sec4-title" id="sec4Title">Phối trọn góc máy.</h2>
         </div>
-        <p class="sec4-sub" id="sec4Sub">Hoàn thiện trải nghiệm thị giác với phụ kiện trang trí góc máy, bộ mô hình decor, màn hình tần số quét cao và gaming gear đồng bộ theo cấu hình Section 3.</p>
+        <p class="sec4-sub" id="sec4Sub">Hoàn thiện góc máy với phụ kiện trang trí, mô hình decor, màn hình tần số quét cao và gaming gear đồng bộ theo cấu hình PC của bạn.</p>
       </div>
 
       <div class="sec4-content">
@@ -228,8 +292,8 @@
               <label class="sec4-attach-check" style="margin-top:10px;">
                 <input id="sec4BookAttachBuild" type="checkbox" checked />
                 <span>
-                  Đính kèm cấu hình Section 3 đang phối cho kỹ thuật chuẩn bị trước
-                  <small id="sec4BuildAttachSummary">Đang đọc cấu hình Section 3...</small>
+                  Đính kèm cấu hình PC đang phối cho kỹ thuật chuẩn bị trước
+                  <small id="sec4BuildAttachSummary">Đang đồng bộ cấu hình PC...</small>
                 </span>
               </label>
               <div class="sec4-book-error" id="sec4BookError" role="alert"></div>
@@ -259,11 +323,11 @@
     </section>
 
     <!-- SECTION 6 — STUDIO LAB 3D PC CASE ASSEMBLY GAME (UNITY WEBGL) & RANDOM VOUCHER -->
-    <section class="sec6-case-game" id="sec6CaseGame" aria-label="Mini-game 3D Unity Lắp Case Săn Voucher Ngẫu Nhiên">
+    <section class="sec6-case-game" id="sec6CaseGame" aria-label="Trò chơi Lắp Case PC 3D Săn Voucher">
       <div class="sec6-head">
-        <div class="sec1-kicker">06 // SKYCRUMB 3D Lab Challenge — Unity WebGL</div>
+        <div class="sec1-kicker">06 // Thử thách Lắp Case PC 3D</div>
         <h2 class="sec6-title">Lắp case 3D săn quà.</h2>
-        <p class="sec6-sub">Trải nghiệm lắp ráp Case PC kính bể cá 3D chân thực từ mô hình Blender &amp; vật lý Unity Engine. Tự kéo thả 14 linh kiện tỷ lệ thật 1:1 (tách riêng 2 RAM, 3 SSD, các cụm quạt hông/đáy/sau &amp; tản nước AIO) để mở rương Voucher lên tới 1.000.000đ.</p>
+        <p class="sec6-sub">Trải nghiệm tự tay lắp ráp trọn bộ Case PC kính bể cá 3D trực tiếp trên trình duyệt. Kéo thả đầy đủ 14 linh kiện vào đúng vị trí để nhận ngay Voucher giảm giá lên tới 1.000.000đ.</p>
       </div>
       <div class="sec6-content">
         <div class="sec6-unity-shell" id="sec6Board"></div>
@@ -286,12 +350,8 @@
   <!-- Minimalist Top Header (S25 Studio Style) -->
   <header class="top-nav">
     <a href="#top" class="brand-logo" onclick="event.preventDefault(); scrollToProgress(0);">
-      <!-- S25 Isometric Layers SVG (#13 from s25.studio) -->
-      <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path fill-rule="evenodd" clip-rule="evenodd" d="M3.53727 9.70222C0.167266 11.5722 0.167266 16.4322 3.53727 18.3022L17.5873 26.1022C19.0773 26.9322 20.8773 26.9322 22.3673 26.1022L36.4173 18.3022C39.7873 16.4322 39.7873 11.5722 36.4173 9.70222L22.3673 1.90222C20.8773 1.07222 19.0773 1.07222 17.5873 1.90222L3.53727 9.70222ZM19.0473 4.53222L4.99727 12.3322V12.3222C3.67727 13.0522 3.67727 14.9522 4.99727 15.6822L19.0473 23.4922C19.6273 23.8122 20.3273 23.8122 20.9073 23.4922L34.9573 15.6922C36.2773 14.9622 36.2773 13.0622 34.9573 12.3322L20.9073 4.53222C20.3273 4.21222 19.6273 4.21222 19.0473 4.53222Z" fill="currentColor"></path>
-        <path d="M36.0475 21.5024L36.4075 21.7024C39.7775 23.5724 39.7775 28.4324 36.4075 30.3024L22.3575 38.1024C20.8675 38.9324 19.0675 38.9324 17.5775 38.1024L3.5275 30.3024C0.1575 28.4324 0.1575 23.5724 3.5275 21.7024L3.8875 21.5024L6.9775 23.2224L4.9875 24.3324C3.6675 25.0624 3.6675 26.9624 4.9875 27.6924L19.0375 35.4924C19.6175 35.8124 20.3175 35.8124 20.8975 35.4924L34.9475 27.6924C36.2675 26.9624 36.2675 25.0624 34.9475 24.3324L32.9575 23.2224L36.0475 21.5024Z" fill="currentColor"></path>
-      </svg>
-      <span>SKYCRUMB STUDIO</span>
+      <svg class="sky-logo-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#071a33"/><path d="M11 2.2H25C30.4 2.2 33.8 5.6 33.8 11V21C28.5 17.5 21.5 11.2 11 2.2Z" fill="#0369a1" opacity="0.52"/><rect x="1.6" y="1.6" width="32.8" height="32.8" rx="9.4" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.1"/><path d="M23.5 11.5C23.5 9.3 21.6 7.5 19.2 7.5C17.3 7.5 15.7 8.6 15.1 10.2C14.6 10 14 9.9 13.4 9.9C10.9 9.9 9 11.8 9 14.2C9 16.5 10.8 18.2 13.4 18.4L22.2 19C24.9 19.2 27 21.1 27 23.6C27 26.2 24.8 28.2 21.9 28.2H12.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 28.2H9.2M23.5 11.5H26.8" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/><circle cx="27.5" cy="11.5" r="2" fill="#38bdf8"/><circle cx="8.5" cy="28.2" r="2" fill="#38bdf8"/><circle class="sky-circuit-core" cx="18.2" cy="18.7" r="2.1" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.2"/></svg>
+      <span class="brand-logo-wordmark"><span class="bw-sky">SKY</span><span class="bw-crumb">CRUMB</span></span>
     </a>
 
     <div class="top-right-controls">
@@ -374,6 +434,8 @@
 
   <script src="./data/catalog/home-catalog.js"></script>
   <script src="./scripts/shared/commerce.js"></script>
+  <script src="./scripts/shared/search-overlay.js"></script>
+  <script src="./scripts/shared/helpcenter.js"></script>
 
   <script type="importmap">
   {

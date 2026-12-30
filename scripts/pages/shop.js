@@ -1,6 +1,7 @@
 import {
   PLACEHOLDER_IMAGES,
   SITE_SVGS,
+  CATEGORY_BW_SVGS,
   MAIN_CATEGORIES,
   GROUP3D_LABELS,
   CATEGORY_LABEL_MAP,
@@ -56,40 +57,78 @@ window.switchTheme = () => {
 const urlParams = new URLSearchParams(location.search);
 window.switchTheme('sky');
 
-// Shared Cart State backed by localStorage
-const cartState = (() => {
+// Shared Cart State synced per-account via window.S25
+function getShopCartFallbackKey() {
   try {
-    const raw = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
-    return Array.isArray(raw) ? raw : [];
-  } catch { return []; }
-})();
-
-function saveCart() {
-  try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartState)); } catch {}
+    if (window.S25 && typeof window.S25.getCartStorageKey === 'function') {
+      return window.S25.getCartStorageKey();
+    }
+    const rawUser = localStorage.getItem('s25_user_v1');
+    if (rawUser) {
+      const u = JSON.parse(rawUser);
+      if (u && typeof u === 'object') {
+        const clean = (v) => String(v || '').trim().toLowerCase().replace(/[^a-z0-9@._-]/g, '');
+        const staff = u.is_staff === true || ['ADMIN', 'WAREHOUSE_MGR', 'SALES_STAFF', 'PURCHASE_STAFF'].includes(u.role_code);
+        const sid = staff ? clean(u.id || u.username || u.email) : clean(u.customer_id || u.email || u.username || u.id);
+        if (sid) return `${CART_STORAGE_KEY}_${staff ? 'staff_' : 'cust_'}${sid}`;
+      }
+    }
+  } catch {}
+  return `${CART_STORAGE_KEY}_guest`;
 }
 
-function syncCartBadges() {
-  saveCart();
+function readShopCart() {
+  try {
+    if (window.S25 && typeof window.S25.getCart === 'function') {
+      return window.S25.getCart();
+    }
+    const key = getShopCartFallbackKey();
+    let raw = localStorage.getItem(key);
+    if (raw === null && key === `${CART_STORAGE_KEY}_guest`) {
+      raw = localStorage.getItem(CART_STORAGE_KEY);
+    }
+    const parsed = JSON.parse(raw || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch { return []; }
+}
+
+const cartState = readShopCart();
+
+function saveCart() {
+  if (window.S25 && typeof window.S25.saveCart === 'function') {
+    window.S25.saveCart(cartState);
+    return;
+  }
+  try { localStorage.setItem(getShopCartFallbackKey(), JSON.stringify(cartState)); } catch {}
+}
+
+function syncCartBadges(shouldPersist = false) {
+  if (shouldPersist) saveCart();
   const totalQty = cartState.reduce((s, it) => s + (it.qty || 1), 0);
   const badge = document.getElementById('tbCartBadge');
   if (badge) badge.textContent = totalQty;
 }
-syncCartBadges();
+syncCartBadges(false);
 
 window.addEventListener('storage', (e) => {
-  if (e.key !== CART_STORAGE_KEY) return;
+  const k = String(e.key || '');
+  if (!k.startsWith(CART_STORAGE_KEY) && !k.startsWith('s25_wishlist_v1') && k !== 's25_user_v1') return;
   try {
-    const next = JSON.parse(e.newValue || '[]');
-    if (Array.isArray(next)) {
-      cartState.splice(0, cartState.length, ...next);
-      syncCartBadges();
-      if (document.getElementById('cartDrawer').classList.contains('open')) renderCartDrawerContent();
+    const next = readShopCart();
+    cartState.splice(0, cartState.length, ...next);
+    syncCartBadges(false);
+    if (document.getElementById('cartDrawer')?.classList.contains('open')) renderCartDrawerContent();
+    if (k.startsWith('s25_wishlist_v1') || k === 's25_user_v1') {
+      if (typeof renderShopSidebarAndChips === 'function') renderShopSidebarAndChips();
+      if (shopState.wishOnly && typeof renderShopGrid === 'function') renderShopGrid({ resetLimit: false });
     }
   } catch {}
 });
 
 function pushItemToCart(item) {
   if (!item || !item.name) return;
+  const fresh = readShopCart();
+  cartState.splice(0, cartState.length, ...fresh);
   const key = String(item.id || item.name);
   const existing = cartState.find((x) => String(x.id) === key);
   if (existing) {
@@ -98,8 +137,10 @@ function pushItemToCart(item) {
   } else {
     cartState.push({ id: key, name: item.name, sub: item.sub || '', priceNum: item.priceNum || 0, img: item.img || '', variant: item.variant || '', qty: item.qty || 1 });
   }
-  syncCartBadges();
-  if (window.S25) window.S25.emitSync();
+  syncCartBadges(true);
+  if (window.S25 && typeof window.S25.triggerCartBadgeBounce === 'function') {
+    window.S25.triggerCartBadgeBounce();
+  }
 }
 
 window.addCatalogProductToCart = (itemId, opts = {}) => {
@@ -130,12 +171,13 @@ window.toggleShopItemWishlist = (itemId) => {
 };
 
 window.updateCartQty = (idx, delta) => {
+  const fresh = readShopCart();
+  cartState.splice(0, cartState.length, ...fresh);
   const item = cartState[idx];
   if (!item) return;
   item.qty += delta;
   if (item.qty <= 0) cartState.splice(idx, 1);
-  syncCartBadges();
-  if (window.S25) window.S25.emitSync();
+  syncCartBadges(true);
   renderCartDrawerContent();
 };
 
@@ -148,11 +190,9 @@ function renderCartDrawerContent() {
       titleEl,
       noteId: 'cartSaveMsg',
       onChange: () => {
-        try {
-          const next = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
-          if (Array.isArray(next)) cartState.splice(0, cartState.length, ...next);
-        } catch {}
-        syncCartBadges();
+        const next = readShopCart();
+        cartState.splice(0, cartState.length, ...next);
+        syncCartBadges(false);
       }
     });
     return;
@@ -163,10 +203,13 @@ function renderCartDrawerContent() {
 
 window.addEventListener('s25:sync', () => {
   try {
-    const next = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
-    if (Array.isArray(next)) {
-      cartState.splice(0, cartState.length, ...next);
-      syncCartBadges();
+    const next = readShopCart();
+    cartState.splice(0, cartState.length, ...next);
+    syncCartBadges(false);
+    if (typeof renderShopSidebarAndChips === 'function') renderShopSidebarAndChips();
+    if (shopState.wishOnly && typeof renderShopGrid === 'function') renderShopGrid({ resetLimit: false });
+    if (document.getElementById('cartDrawer')?.classList.contains('open')) {
+      renderCartDrawerContent();
     }
   } catch {}
 });
@@ -186,7 +229,7 @@ const shopState = {
   catKey: urlParams.get('cat') || 'ALL',
   subCat: urlParams.get('sub') || 'ALL',
   group3d: urlParams.get('group') || '',
-  search: urlParams.get('q') || '',
+  search: urlParams.get('q') || urlParams.get('search') || '',
   inStockOnly: false,
   discountOnly: false,
   wishOnly: urlParams.get('wish') === '1',
@@ -214,7 +257,7 @@ function renderTopbarDropdown() {
   if (!dd) return;
   const linksHtml = MAIN_CATEGORIES.map((cat, idx) => `
     <button type="button" class="tb-dd-item ${shopState.catKey === cat.key && !shopState.group3d ? 'active' : ''}" style="--di:${idx}" onclick="setShopCategory('${cat.key}')">
-      <span class="tb-dd-left">${SITE_SVGS[cat.svgKey] || SITE_SVGS.orbit}<span>${cat.label}</span></span>
+      <span class="tb-dd-left">${CATEGORY_BW_SVGS[cat.key] || CATEGORY_BW_SVGS.ALL}<span>${cat.label}</span></span>
       <span class="tb-dd-count">${(CAT_COUNTS[cat.key] || 0).toLocaleString('vi-VN')}</span>
     </button>`).join('');
   dd.innerHTML = `
@@ -379,7 +422,7 @@ function renderShopSidebarAndChips() {
 
   sb.innerHTML = `
     <div class="shop-sidebar-head">
-      <h3>Bộ lọc NZXT</h3>
+      <h3>Bộ lọc sản phẩm</h3>
       ${activeList.length ? `<button type="button" class="filter-clear-all-link" onclick="resetShopFilters()">Đặt lại</button>` : ''}
     </div>
     <div class="filter-acc-group open">
@@ -394,7 +437,7 @@ function renderShopSidebarAndChips() {
           <span class="filter-check-left"><input type="checkbox" ${shopState.discountOnly ? 'checked' : ''} onchange="toggleShopDiscountOnly()" /><span>Đang có giá ưu đãi</span></span>
         </label>
         <label class="filter-check-row ${shopState.wishOnly ? 'active' : ''}">
-          <span class="filter-check-left"><input type="checkbox" ${shopState.wishOnly ? 'checked' : ''} onchange="toggleShopWishlistOnly()" /><span>Trong Wishlist (${window.S25 ? window.S25.getWishlist().length : 0})</span></span>
+          <span class="filter-check-left"><input type="checkbox" ${shopState.wishOnly ? 'checked' : ''} onchange="toggleShopWishlistOnly()" /><span>Sản phẩm yêu thích (${window.S25 ? window.S25.getWishlist().length : 0})</span></span>
         </label>
       </div>
     </div>
@@ -465,7 +508,7 @@ function renderShopTabs() {
     const isAct = !shopState.group3d && shopState.catKey === cat.key;
     return `
       <button type="button" class="shop-filter-tab ${isAct ? 'active' : ''}" onclick="setShopCategory('${cat.key}')">
-        ${SITE_SVGS[cat.svgKey] || SITE_SVGS.orbit}
+        ${CATEGORY_BW_SVGS[cat.key] || CATEGORY_BW_SVGS.ALL}
         <span>${cat.short} (${count.toLocaleString('vi-VN')})</span>
       </button>`;
   }).join('');
@@ -753,8 +796,8 @@ window.openProductDetailModal = (itemId) => {
   const accEl = document.getElementById('detailAccordions');
   if (accEl) {
     const accordions = [
-      { ico: ICONS.clipboard || '', title: 'Thông số kỹ thuật (Key Specs)', body: `<div class="pdp-spec-table">${specRowsHtml}</div>`, open: true },
-      { ico: ICONS.box || '', title: 'Trong hộp gồm có (Inside the Box)', body: `<p>01 × ${escHtml(item.n)} nguyên seal NSX, tem bảo hành điện tử SKYCRUMB Studio, bộ phụ kiện &amp; ốc gắn tiêu chuẩn theo hãng, hướng dẫn kích hoạt Care+.</p>`, open: false },
+      { ico: ICONS.clipboard || '', title: 'Thông số kỹ thuật', body: `<div class="pdp-spec-table">${specRowsHtml}</div>`, open: true },
+      { ico: ICONS.box || '', title: 'Trong hộp gồm có', body: `<p>01 × ${escHtml(item.n)} nguyên seal NSX, tem bảo hành điện tử SKYCRUMB Studio, bộ phụ kiện &amp; ốc gắn tiêu chuẩn theo hãng, hướng dẫn kích hoạt Care+.</p>`, open: false },
       { ico: ICONS.info || '', title: 'Bảo hành & Đổi trả 30 ngày', body: `<p>Bảo hành chính hãng ${escHtml(item.w || '12–36 tháng')}. Lỗi phần cứng NSX trong 30 ngày đầu được 1 đổi 1 ngay. Miễn phí vệ sinh &amp; tra keo tản nhiệt trọn đời tại SKYCRUMB Lab.</p>`, open: false },
       { ico: ICONS.doc || '', title: 'Hỗ trợ Lắp ráp & Thời gian giao', body: `<p>Linh kiện rời giao hỏa tốc 2h tại Hà Nội &amp; TP.HCM; trọn bộ PC Stress-Test 24h hoàn thiện sau 2–3 ngày làm việc. Liên hệ kỹ thuật 1:1 qua mục Tài khoản hoặc Giỏ hàng.</p>`, open: false }
     ];

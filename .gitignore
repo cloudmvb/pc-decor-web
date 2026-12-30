@@ -21,3 +21,11 @@ docs/**/*.mp4
 Thumbs.db
 *.log
 npm-debug.log*
+
+# Heavy Word/PowerPoint report drafts
+docs/bao-cao-cuoi-ky/*.docx
+docs/bao-cao-cuoi-ky/*.pptx
+docs/bao-cao-cuoi-ky/*.pdf
+docs/diem-trinh-3/*.docx
+docs/diem-trinh-3/*.pdf
+

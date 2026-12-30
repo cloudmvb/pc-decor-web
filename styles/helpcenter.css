@@ -1,0 +1,931 @@
+/* ============================================================================
+   SKYCRUMB STUDIO — HELP CENTER & BLINKING CLOUD MASCOT
+   Solid #ffffff / #f0f9ff surfaces, S25 Sky-Navy accent (#0284c7 / #071a33), ZERO backdrop-filter
+   ============================================================================ */
+
+@keyframes skyCloudFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-2.5px); }
+}
+
+@keyframes skyCloudIdleBlink {
+  0%, 44%, 49%, 100% { transform: scaleY(1); }
+  46.5%              { transform: scaleY(0.08); }
+}
+
+@keyframes skyCloudHoverBlink {
+  0%, 100% { transform: scaleY(1); }
+  30%      { transform: scaleY(0.08); }
+  55%      { transform: scaleY(1); }
+  78%      { transform: scaleY(0.08); }
+}
+
+@keyframes skyHcHaloPulse {
+  0%   { transform: scale(1); opacity: 0.42; }
+  70%  { transform: scale(1.28); opacity: 0; }
+  100% { transform: scale(1.28); opacity: 0; }
+}
+
+@keyframes skyHcSparkle {
+  0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.55; }
+  50%      { transform: scale(1.18) rotate(20deg); opacity: 1; }
+}
+
+@keyframes skyHcOnlinePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.52); }
+  50%      { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+}
+
+@keyframes skyHcFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Floating Action Button (FAB) with Glossy Sky-Navy Orb & Blinking Cloud Mascot ── */
+#skyHcFab,
+#skyHcPanel,
+#skyHcPanel * {
+  box-sizing: border-box;
+}
+
+#skyHcFab {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: radial-gradient(circle at 30% 22%, #38bdf8 0%, #0284c7 52%, #071a33 100%);
+  box-shadow:
+    0 14px 32px rgba(2, 132, 199, 0.40),
+    0 4px 12px rgba(7, 26, 51, 0.24),
+    inset 0 2px 3px rgba(255, 255, 255, 0.48),
+    inset 0 -5px 10px rgba(7, 26, 51, 0.30);
+  cursor: pointer;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.24s ease,
+    border-color 0.22s ease,
+    opacity 0.24s ease,
+    visibility 0s linear 0s;
+  user-select: none;
+}
+
+#skyHcFab::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 189, 248, 0.62);
+  pointer-events: none;
+  animation: skyHcHaloPulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+#skyHcFab:hover {
+  transform: translateY(-4px) scale(1.06);
+  border-color: #ffffff;
+  box-shadow:
+    0 18px 38px rgba(2, 132, 199, 0.48),
+    0 6px 16px rgba(7, 26, 51, 0.28),
+    inset 0 2px 4px rgba(255, 255, 255, 0.56),
+    inset 0 -5px 10px rgba(7, 26, 51, 0.26);
+}
+
+#skyHcFab.is-open {
+  border-color: #ffffff;
+  box-shadow:
+    0 0 0 4px rgba(56, 189, 248, 0.28),
+    0 14px 30px rgba(7, 26, 51, 0.32),
+    inset 0 2px 3px rgba(255, 255, 255, 0.42);
+}
+
+#skyHcFab.is-open::before {
+  animation: none;
+  opacity: 0;
+}
+
+#skyHcFab .hc-fab-ico {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#skyHcFab .hc-fab-ico-cloud {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+#skyHcFab .hc-fab-ico-close {
+  opacity: 0;
+  transform: scale(0.55) rotate(-90deg);
+  color: #ffffff;
+}
+
+#skyHcFab .hc-fab-ico-close svg {
+  width: 22px;
+  height: 22px;
+}
+
+#skyHcFab.is-open .hc-fab-ico-cloud {
+  opacity: 0;
+  transform: scale(0.55) rotate(18deg);
+}
+
+#skyHcFab.is-open .hc-fab-ico-close {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+#skyHcFab .hc-cloud-svg {
+  width: 44px;
+  height: 39px;
+  display: block;
+  overflow: visible;
+  animation: skyCloudFloat 3.4s ease-in-out infinite;
+}
+
+.hc-cloud-svg .hc-eye {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: skyCloudIdleBlink 4.4s ease-in-out infinite;
+}
+
+.hc-cloud-svg .hc-cloud-sparkle {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: skyHcSparkle 2.8s ease-in-out infinite;
+}
+
+#skyHcFab:hover .hc-cloud-svg .hc-eye {
+  animation: skyCloudHoverBlink 0.52s ease-in-out 1;
+}
+
+/* Hover Tooltip Pill */
+#skyHcFab .hc-fab-tooltip {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #071a33;
+  border: 1px solid rgba(2, 132, 199, 0.24);
+  box-shadow: 0 8px 22px rgba(7, 26, 51, 0.16);
+  font-family: var(--s25-font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(6px, -50%);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#skyHcFab:hover:not(.is-open) .hc-fab-tooltip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+#skyHcFab.is-open .hc-fab-tooltip {
+  display: none;
+}
+
+/* Live Emerald Online Status Dot */
+#skyHcBadge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #10b981;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.45);
+  animation: skyHcOnlinePulse 2.4s ease-in-out infinite;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+}
+
+#skyHcFab.is-open #skyHcBadge {
+  opacity: 0;
+  transform: scale(0.5);
+  animation: none;
+}
+
+/* Subpage Bottom Offset (clears weather pill cleanly) */
+body.s25-weather-subpage #skyHcFab {
+  right: 22px;
+  bottom: 70px;
+}
+
+/* Hide Support Launcher & Panel completely on Home 3D Case Stage */
+body.s25-weather-home:not(.topbar-on) #skyHcFab,
+body.s25-weather-home.case-flying #skyHcFab {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(16px) scale(0.8);
+  transition: opacity 0.24s ease, transform 0.28s ease, visibility 0s linear 0.28s;
+}
+
+body.s25-weather-home:not(.topbar-on) #skyHcFab::before,
+body.s25-weather-home.case-flying #skyHcFab::before {
+  animation: none;
+  opacity: 0;
+}
+
+body.s25-weather-home:not(.topbar-on) #skyHcPanel,
+body.s25-weather-home.case-flying #skyHcPanel {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* ── Main Help Center Panel ── */
+#skyHcPanel {
+  position: fixed;
+  right: 24px;
+  bottom: 96px;
+  width: 376px;
+  height: 590px;
+  max-height: calc(100vh - 122px);
+  max-width: calc(100vw - 24px);
+  background: #f8fafc;
+  color: #071a33;
+  border: 1px solid rgba(2, 132, 199, 0.22);
+  border-radius: 18px;
+  box-shadow: 0 22px 54px rgba(7, 26, 51, 0.2), 0 4px 14px rgba(2, 132, 199, 0.12);
+  z-index: 9001;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-family: var(--s25-font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transform: translateY(14px) scale(0.97);
+  transform-origin: bottom right;
+  transition:
+    opacity 0.22s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.24s ease,
+    visibility 0s linear 0.24s;
+}
+
+body.s25-weather-subpage #skyHcPanel {
+  right: 20px;
+  bottom: 144px;
+  max-height: calc(100vh - 164px);
+}
+
+#skyHcPanel.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.22s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.24s ease,
+    visibility 0s linear 0s;
+}
+
+#skyHcPanel.is-expanded {
+  width: 540px;
+}
+
+body.weather-dark-nav #skyHcPanel {
+  border-color: rgba(147, 197, 253, 0.34);
+  box-shadow: 0 24px 58px rgba(4, 12, 24, 0.52), 0 0 0 1px rgba(56, 189, 248, 0.22);
+}
+
+/* ── Chatbot Header Banner ── */
+#skyHcPanel .hc-chat-head {
+  background: linear-gradient(138deg, #071a33 0%, #0369a1 58%, #0284c7 100%);
+  color: #ffffff;
+  padding: 13px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+#skyHcPanel .hc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#skyHcPanel .hc-brand-meta {
+  min-width: 0;
+}
+
+#skyHcPanel .hc-brand-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: radial-gradient(circle at 30% 24%, #38bdf8 0%, #0284c7 58%, #071a33 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 4px 12px rgba(7, 26, 51, 0.26), inset 0 1px 2px rgba(255, 255, 255, 0.42);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+#skyHcPanel .hc-brand-avatar .hc-cloud-svg {
+  width: 30px;
+  height: 27px;
+}
+
+#skyHcPanel .hc-brand-name {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+#skyHcPanel .hc-brand-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: #bae6fd;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#skyHcPanel .hc-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+#skyHcPanel .hc-icon-btn {
+  width: 31px;
+  height: 31px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#skyHcPanel .hc-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+  border-color: rgba(255, 255, 255, 0.44);
+}
+
+/* ── Chat Message Stream ── */
+#skyHcPanel .hc-chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px;
+  background: #f1f7fc;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(2, 132, 199, 0.30) transparent;
+}
+
+#skyHcPanel .hc-msg {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  animation: skyHcFadeUp 0.18s ease;
+}
+
+#skyHcPanel .hc-msg.is-user {
+  justify-content: flex-end;
+}
+
+#skyHcPanel .hc-msg.is-bot {
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+#skyHcPanel .hc-bot-mini {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: radial-gradient(circle at 30% 24%, #38bdf8 0%, #0284c7 65%, #071a33 100%);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+  box-shadow: 0 3px 8px rgba(2, 132, 199, 0.22);
+}
+
+#skyHcPanel .hc-bot-mini .hc-cloud-svg {
+  width: 22px;
+  height: 19px;
+}
+
+#skyHcPanel .hc-bot-mini .hc-cloud-sparkle {
+  display: none;
+}
+
+#skyHcPanel .hc-bot-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+#skyHcPanel .hc-bubble {
+  max-width: 100%;
+  padding: 10px 13px;
+  border-radius: 15px;
+  font-size: 13px;
+  line-height: 1.54;
+  word-break: break-word;
+}
+
+#skyHcPanel .hc-msg.is-user .hc-bubble {
+  max-width: 84%;
+  background: #071a33;
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+  box-shadow: 0 4px 12px rgba(7, 26, 51, 0.16);
+}
+
+#skyHcPanel .hc-msg.is-bot .hc-bubble {
+  background: #ffffff;
+  color: #0f2544;
+  border: 1px solid rgba(2, 132, 199, 0.16);
+  border-top-left-radius: 4px;
+  box-shadow: 0 2px 8px rgba(7, 26, 51, 0.05);
+}
+
+#skyHcPanel .hc-inline-code {
+  font-family: var(--s25-font-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  background: #e0f2fe;
+  color: #0369a1;
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+/* Typing Dots */
+@keyframes skyHcTypingDot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+#skyHcPanel .hc-typing-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 14px;
+}
+
+#skyHcPanel .hc-typing-bubble span {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: #0284c7;
+  animation: skyHcTypingDot 1.1s ease-in-out infinite;
+}
+
+#skyHcPanel .hc-typing-bubble span:nth-child(2) { animation-delay: 0.16s; }
+#skyHcPanel .hc-typing-bubble span:nth-child(3) { animation-delay: 0.32s; }
+
+/* ── Embedded Product Cards ── */
+#skyHcPanel .hc-prod-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+#skyHcPanel .hc-prod-card {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(2, 132, 199, 0.18);
+  box-shadow: 0 3px 10px rgba(7, 26, 51, 0.05);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+#skyHcPanel .hc-prod-card:hover {
+  border-color: #0284c7;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.14);
+}
+
+#skyHcPanel .hc-prod-thumb-wrap {
+  width: 58px;
+  height: 58px;
+  border-radius: 9px;
+  background: #e9f3fb;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: block;
+}
+
+#skyHcPanel .hc-prod-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+#skyHcPanel .hc-prod-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+#skyHcPanel .hc-prod-title {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.32;
+  color: #071a33;
+  text-decoration: none;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+#skyHcPanel .hc-prod-title:hover {
+  color: #0284c7;
+}
+
+#skyHcPanel .hc-prod-spec {
+  font-size: 10.5px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#skyHcPanel .hc-prod-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+#skyHcPanel .hc-prod-price-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#skyHcPanel .hc-prod-price {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0284c7;
+  font-variant-numeric: tabular-nums;
+}
+
+#skyHcPanel .hc-prod-disc {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+#skyHcPanel .hc-prod-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#skyHcPanel .hc-prod-view,
+#skyHcPanel .hc-prod-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 25px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+#skyHcPanel .hc-prod-view {
+  background: #f0f9ff;
+  border: 1px solid rgba(2, 132, 199, 0.24);
+  color: #0369a1;
+}
+
+#skyHcPanel .hc-prod-view:hover {
+  background: #e0f2fe;
+  border-color: #0284c7;
+}
+
+#skyHcPanel .hc-prod-add {
+  background: #071a33;
+  border: 1px solid #071a33;
+  color: #ffffff;
+}
+
+#skyHcPanel .hc-prod-add:hover {
+  background: #0284c7;
+  border-color: #0284c7;
+}
+
+#skyHcPanel .hc-prod-add.is-added {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+/* ── Embedded Order Status Card ── */
+#skyHcPanel .hc-order-card {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid rgba(2, 132, 199, 0.22);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 3px 10px rgba(7, 26, 51, 0.05);
+}
+
+#skyHcPanel .hc-order-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+#skyHcPanel .hc-order-code {
+  font-family: var(--s25-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 800;
+  color: #071a33;
+}
+
+#skyHcPanel .hc-order-status {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+#skyHcPanel .hc-order-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  color: #475569;
+}
+
+#skyHcPanel .hc-order-meta b {
+  color: #071a33;
+}
+
+#skyHcPanel .hc-order-items {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(2, 132, 199, 0.20);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#skyHcPanel .hc-order-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #334155;
+}
+
+#skyHcPanel .hc-order-item b {
+  color: #0284c7;
+  white-space: nowrap;
+}
+
+/* ── Action Links inside Bot Turn ── */
+#skyHcPanel .hc-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#skyHcPanel .hc-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: none;
+  background: #ffffff;
+  color: #0369a1;
+  border: 1px solid rgba(2, 132, 199, 0.28);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#skyHcPanel .hc-action-link:hover {
+  background: #e0f2fe;
+  border-color: #0284c7;
+}
+
+#skyHcPanel .hc-action-link.is-primary {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+#skyHcPanel .hc-action-link.is-primary:hover {
+  background: #0369a1;
+  border-color: #0369a1;
+}
+
+/* ── Quick Reply Chips ── */
+#skyHcPanel .hc-chat-chips {
+  padding: 8px 12px;
+  background: #ffffff;
+  border-top: 1px solid rgba(2, 132, 199, 0.12);
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+#skyHcPanel .hc-chat-chips::-webkit-scrollbar {
+  display: none;
+}
+
+#skyHcPanel .hc-chip {
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(2, 132, 199, 0.26);
+  background: #f0f9ff;
+  color: #0369a1;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+#skyHcPanel .hc-chip:hover {
+  background: #071a33;
+  border-color: #071a33;
+  color: #ffffff;
+}
+
+/* ── Message Composer ── */
+#skyHcPanel .hc-chat-composer {
+  padding: 10px 12px;
+  background: #ffffff;
+  border-top: 1px solid rgba(2, 132, 199, 0.14);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+#skyChatInput {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(7, 26, 51, 0.14);
+  background: #f8fafc;
+  color: #071a33;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#skyChatInput:focus {
+  border-color: #0284c7;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+}
+
+#skyChatInput::placeholder {
+  color: #94a3b8;
+}
+
+#skyChatSend {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: #071a33;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.18s ease, transform 0.16s ease;
+}
+
+#skyChatSend:hover:not(:disabled) {
+  background: #0284c7;
+  transform: scale(1.05);
+}
+
+#skyChatSend:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+/* ── Responsive Mobile Rules ── */
+@media (max-width: 768px) {
+  #skyHcFab {
+    right: 14px;
+    bottom: 18px;
+    width: 54px;
+    height: 54px;
+  }
+
+  body.s25-weather-subpage #skyHcFab {
+    right: 14px;
+    bottom: 58px;
+  }
+
+  #skyHcFab .hc-cloud-svg {
+    width: 39px;
+    height: 35px;
+  }
+
+  #skyHcFab .hc-fab-tooltip {
+    display: none;
+  }
+
+  #skyHcBadge {
+    width: 11px;
+    height: 11px;
+    border-width: 2px;
+    top: 1px;
+    right: 1px;
+  }
+
+  #skyHcPanel,
+  #skyHcPanel.is-expanded {
+    right: 12px;
+    bottom: 84px;
+    width: calc(100vw - 24px);
+    max-width: 400px;
+    height: calc(100vh - 150px);
+    max-height: 540px;
+  }
+
+  body.s25-weather-subpage #skyHcPanel,
+  body.s25-weather-subpage #skyHcPanel.is-expanded {
+    right: 12px;
+    bottom: 122px;
+    height: calc(100vh - 184px);
+  }
+
+  #skyChatInput {
+    font-size: 16px;
+  }
+}

@@ -4,6 +4,7 @@
 
 import { homeState, renderParams } from './state.js';
 import { ensureFullCatalogLoaded } from './catalog-store.js';
+import { setWeatherFxState } from './weather-fx.js';
 import { mark3DActive } from './studio-engine.js';
 import {
   SCROLL_STOPS,
@@ -119,13 +120,84 @@ function updateTwoBeatSection(el, headClass, subClass, enter, exit, subDelayMs, 
   }
 }
 
+const scrimEl = document.getElementById('sec1CaseScrim');
+const wCloudyEl = document.getElementById('sec2BgShift');
+const wStormEl = document.getElementById('weatherLayerStorm');
+const wNightEl = document.getElementById('weatherLayerNight');
+const wDawnEl = document.getElementById('weatherLayerDawn');
+const wMistEl = document.getElementById('weatherLayerMist');
+
+const _prevFX = {
+  scrim: '',
+  scrimShow: null,
+  wCloudy: '',
+  wStorm: '',
+  wNight: '',
+  wDawn: '',
+  wMist: '',
+  showCloudy: null,
+  showStorm: null,
+  showNight: null,
+  showDawn: null,
+  showMist: null,
+  transCloudy: null,
+  transStorm: null,
+  transNight: null,
+  transDawn: null,
+  transMist: null,
+  phase: '',
+  darkNav: null,
+  layersOn: null,
+  opaqueTop: null,
+  sec2SkyOn: null
+};
+
+function syncWeatherLayer(el, show, opacityVal, opStr, showKey, opKey, transKey) {
+  if (!el) return;
+  if (_prevFX[showKey] !== show) {
+    _prevFX[showKey] = show;
+    el.style.display = show ? '' : 'none';
+  }
+  const trans = opacityVal > 0.001 && opacityVal < 0.999;
+  if (_prevFX[transKey] !== trans) {
+    _prevFX[transKey] = trans;
+    el.classList.toggle('is-transitioning', trans);
+  }
+  if (show && _prevFX[opKey] !== opStr) {
+    _prevFX[opKey] = opStr;
+    el.style.opacity = opStr;
+  } else if (!show) {
+    _prevFX[opKey] = opStr;
+  }
+}
+
 export function updateScrollScrubbedSections() {
   const vh = window.innerHeight || 900;
   const stageMax = getStageScrollMax();
   const o = Math.max(0, (window.scrollY - stageMax) / vh);
+
+  // Batch all layout reads BEFORE any DOM / style writes (zero forced reflow)
+  const r2Top = sec2BuildsEl ? sec2BuildsEl.getBoundingClientRect().top : 1e9;
+  const r3Top = sec3BuilderEl ? sec3BuilderEl.getBoundingClientRect().top : 1e9;
+  const r4Top = sec4SetupEl ? sec4SetupEl.getBoundingClientRect().top : 1e9;
+  const r5Top = sec5LookbookEl ? sec5LookbookEl.getBoundingClientRect().top : 1e9;
+  const r6Top = sec6CaseGameEl ? sec6CaseGameEl.getBoundingClientRect().top : 1e9;
+
   const scrimIn = clamp01((o - 0.14) / 0.24);
   const scrimOut = clamp01((0.92 - o) / 0.30);
-  document.body.style.setProperty('--s1-scrim', (scrimIn * scrimOut).toFixed(3));
+  const scrimVal = scrimIn * scrimOut;
+  const scrimStr = scrimVal.toFixed(3);
+  const scrimShow = scrimVal > 0.002;
+  if (scrimEl && _prevFX.scrimShow !== scrimShow) {
+    _prevFX.scrimShow = scrimShow;
+    scrimEl.style.display = scrimShow ? '' : 'none';
+  }
+  if (_prevFX.scrim !== scrimStr) {
+    _prevFX.scrim = scrimStr;
+    if (scrimEl && scrimShow) scrimEl.style.opacity = scrimStr;
+    document.body.style.setProperty('--s1-scrim', scrimStr);
+  }
+
   if (sec1EdEl) {
     if (o >= 0.08) sec1EdEl.classList.add('s1-p1-on');
     else if (o <= 0.03) sec1EdEl.classList.remove('s1-p1-on');
@@ -139,77 +211,166 @@ export function updateScrollScrubbedSections() {
       o >= 1.35 && !sec1EdEl.classList.contains('s1-p2-on')
     );
   }
-  let r2Top = 1e9;
+
+  let wCloudy = 0;
   if (sec2BuildsEl) {
-    const r2 = sec2BuildsEl.getBoundingClientRect();
-    r2Top = r2.top;
     updateTwoBeatSection(
       sec2BuildsEl,
       'revealed',
       'sub-revealed',
-      r2.top <= vh * 0.90,
-      r2.top > vh * 1.04,
+      r2Top <= vh * 0.90,
+      r2Top > vh * 1.04,
       660,
-      r2.top <= vh * 0.12 && !sec2BuildsEl.classList.contains('revealed')
+      r2Top <= vh * 0.12 && !sec2BuildsEl.classList.contains('revealed')
     );
-    const bgMix = clamp01((vh * 0.92 - r2.top) / (vh * 0.56));
-    document.body.style.setProperty('--s2-bg', bgMix.toFixed(3));
-    document.body.classList.toggle('sec2-sky-on', bgMix >= 0.35);
+    wCloudy = clamp01((vh * 0.92 - r2Top) / (vh * 0.56));
   }
-  let r3Top = 1e9;
+
+  let wStorm = 0;
   if (sec3BuilderEl) {
-    const r3 = sec3BuilderEl.getBoundingClientRect();
-    r3Top = r3.top;
-    if (r3.top <= vh * 1.15) ensureFullCatalogLoaded();
+    wStorm = clamp01((vh * 0.90 - r3Top) / (vh * 0.62));
+    if (r3Top <= vh * 1.15) ensureFullCatalogLoaded();
     updateTwoBeatSection(
       sec3BuilderEl,
       'revealed',
       'sub-revealed',
-      r3.top <= vh * 0.90,
-      r3.top > vh * 1.04,
+      r3Top <= vh * 0.90,
+      r3Top > vh * 1.04,
       660,
-      r3.top <= vh * 0.12 && !sec3BuilderEl.classList.contains('revealed')
+      r3Top <= vh * 0.12 && !sec3BuilderEl.classList.contains('revealed')
     );
   }
+
+  let wNight = 0;
   if (sec4SetupEl) {
-    const r4 = sec4SetupEl.getBoundingClientRect();
-    if (r4.top <= vh * 1.35) ensureFullCatalogLoaded();
+    wNight = clamp01((vh * 0.90 - r4Top) / (vh * 0.62));
+    if (r4Top <= vh * 1.35) ensureFullCatalogLoaded();
     updateTwoBeatSection(
       sec4SetupEl,
       'revealed',
       'sub-revealed',
-      r4.top <= vh * 0.90,
-      r4.top > vh * 1.04,
+      r4Top <= vh * 0.90,
+      r4Top > vh * 1.04,
       660,
-      r4.top <= vh * 0.12 && !sec4SetupEl.classList.contains('revealed')
+      r4Top <= vh * 0.12 && !sec4SetupEl.classList.contains('revealed')
     );
   }
+
+  let wDawn = 0;
   if (sec5LookbookEl) {
-    const r5 = sec5LookbookEl.getBoundingClientRect();
-    if (r5.top <= vh * 1.45) ensureFullCatalogLoaded();
+    wDawn = clamp01((vh * 0.90 - r5Top) / (vh * 0.62));
+    if (r5Top <= vh * 1.45) ensureFullCatalogLoaded();
     updateTwoBeatSection(
       sec5LookbookEl,
       'revealed',
       'sub-revealed',
-      r5.top <= vh * 0.90,
-      r5.top > vh * 1.04,
+      r5Top <= vh * 0.90,
+      r5Top > vh * 1.04,
       660,
-      r5.top <= vh * 0.12 && !sec5LookbookEl.classList.contains('revealed')
+      r5Top <= vh * 0.12 && !sec5LookbookEl.classList.contains('revealed')
     );
   }
+
+  let wMist = 0;
   if (sec6CaseGameEl) {
-    const r6 = sec6CaseGameEl.getBoundingClientRect();
-    if (r6.top <= vh * 1.45) ensureFullCatalogLoaded();
+    wMist = clamp01((vh * 0.90 - r6Top) / (vh * 0.62));
+    if (r6Top <= vh * 1.45) ensureFullCatalogLoaded();
     updateTwoBeatSection(
       sec6CaseGameEl,
       'revealed',
       'sub-revealed',
-      r6.top <= vh * 0.90,
-      r6.top > vh * 1.04,
+      r6Top <= vh * 0.90,
+      r6Top > vh * 1.04,
       660,
-      r6.top <= vh * 0.12 && !sec6CaseGameEl.classList.contains('revealed')
+      r6Top <= vh * 0.12 && !sec6CaseGameEl.classList.contains('revealed')
     );
   }
+
+  const wCloudyStr = wCloudy.toFixed(3);
+  const wStormStr = wStorm.toFixed(3);
+  const wNightStr = wNight.toFixed(3);
+  const wDawnStr = wDawn.toFixed(3);
+  const wMistStr = wMist.toFixed(3);
+
+  const showMist = wMist > 0.001;
+  const showDawn = wDawn > 0.001 && wMist < 0.999;
+  const showNight = wNight > 0.001 && wDawn < 0.999 && wMist < 0.999;
+  const showStorm = wStorm > 0.001 && wNight < 0.999 && wDawn < 0.999 && wMist < 0.999;
+  const showCloudy = wCloudy > 0.001 && wStorm < 0.999 && wNight < 0.999 && wDawn < 0.999 && wMist < 0.999;
+
+  if (_prevFX.wCloudy !== wCloudyStr) {
+    document.body.style.setProperty('--s2-bg', wCloudyStr);
+    document.body.style.setProperty('--w-cloudy', wCloudyStr);
+  }
+  if (_prevFX.wStorm !== wStormStr) document.body.style.setProperty('--w-storm', wStormStr);
+  if (_prevFX.wNight !== wNightStr) document.body.style.setProperty('--w-night', wNightStr);
+  if (_prevFX.wDawn !== wDawnStr) document.body.style.setProperty('--w-dawn', wDawnStr);
+  if (_prevFX.wMist !== wMistStr) document.body.style.setProperty('--w-mist', wMistStr);
+
+  syncWeatherLayer(wCloudyEl, showCloudy, wCloudy, wCloudyStr, 'showCloudy', 'wCloudy', 'transCloudy');
+  syncWeatherLayer(wStormEl, showStorm, wStorm, wStormStr, 'showStorm', 'wStorm', 'transStorm');
+  syncWeatherLayer(wNightEl, showNight, wNight, wNightStr, 'showNight', 'wNight', 'transNight');
+  syncWeatherLayer(wDawnEl, showDawn, wDawn, wDawnStr, 'showDawn', 'wDawn', 'transDawn');
+  syncWeatherLayer(wMistEl, showMist, wMist, wMistStr, 'showMist', 'wMist', 'transMist');
+
+  const sec2SkyOn = wCloudy >= 0.35;
+  if (_prevFX.sec2SkyOn !== sec2SkyOn) {
+    _prevFX.sec2SkyOn = sec2SkyOn;
+    document.body.classList.toggle('sec2-sky-on', sec2SkyOn);
+  }
+
+  const phase = wMist >= 0.5
+    ? 'mist'
+    : (wDawn >= 0.5 ? 'dawn' : (wNight >= 0.5 ? 'night' : (wStorm >= 0.5 ? 'storm' : (sec2SkyOn ? 'cloudy' : 'clear'))));
+  if (_prevFX.phase !== phase) {
+    _prevFX.phase = phase;
+    document.body.dataset.weatherPhase = phase;
+  }
+
+  const darkNav = wStorm >= 0.45 && wMist < 0.45;
+  if (_prevFX.darkNav !== darkNav) {
+    _prevFX.darkNav = darkNav;
+    document.body.classList.toggle('weather-dark-nav', darkNav);
+  }
+
+  const layersOn = showCloudy || showStorm || showNight || showDawn || showMist;
+  if (_prevFX.layersOn !== layersOn) {
+    _prevFX.layersOn = layersOn;
+    document.body.classList.toggle('weather-layers-on', layersOn);
+  }
+
+  const opaqueTop = wCloudy >= 0.999 || wStorm >= 0.999 || wNight >= 0.999 || wDawn >= 0.999 || wMist >= 0.999;
+  if (_prevFX.opaqueTop !== opaqueTop) {
+    _prevFX.opaqueTop = opaqueTop;
+    document.body.classList.toggle('weather-opaque-top', opaqueTop);
+  }
+
+  // Sync falling rain & crepuscular sunbeam intensities across Clear -> Mist stages
+  const dawnRainFade = 1 - clamp01(wDawn / 0.72);
+  let rainIntensity = 0;
+  rainIntensity = rainIntensity * (1 - wCloudy) + 0.24 * wCloudy;
+  rainIntensity = rainIntensity * (1 - wStorm) + 0.68 * wStorm;
+  rainIntensity = rainIntensity * (1 - wNight) + 1.0 * wNight;
+  rainIntensity *= dawnRainFade;
+  rainIntensity *= (1 - wMist);
+
+  let rainDarkness = 0;
+  rainDarkness = rainDarkness * (1 - wStorm) + 0.82 * wStorm;
+  rainDarkness = rainDarkness * (1 - wNight) + 1.0 * wNight;
+  rainDarkness = rainDarkness * (1 - wDawn) + 0.45 * wDawn;
+  rainDarkness *= (1 - wMist);
+
+  let sunIntensity = 0;
+  sunIntensity = sunIntensity * (1 - wDawn) + 0.88 * wDawn;
+  sunIntensity = sunIntensity * (1 - wMist) + 1.0 * wMist;
+
+  let sunWarmth = 0;
+  sunWarmth = sunWarmth * (1 - wDawn) + 0.25 * wDawn;
+  sunWarmth = sunWarmth * (1 - wMist) + 1.0 * wMist;
+
+  const sunParallax = clamp01(wDawn * 0.55 + wMist * 0.45);
+
+  setWeatherFxState({ rainIntensity, rainDarkness, sunIntensity, sunWarmth, sunParallax });
 }
 updateScrollScrubbedSections();
 
@@ -252,7 +413,27 @@ window.addEventListener('pagehide', () => {
   if (!homeState.homeScrollRestoring) persistHomeScrollY(window.scrollY);
 });
 
-const hasDeepViewParam = renderParams.has('sec') || renderParams.has('p') || renderParams.has('drawer') || renderParams.has('hover');
+const hasExplicitHash = Boolean(window.location.hash && window.location.hash.length > 1);
+const hasDeepViewParam = renderParams.has('sec') || renderParams.has('p') || renderParams.has('drawer') || renderParams.has('hover') || hasExplicitHash;
+const jumpToSec1Now = (done) => {
+  const vh = window.innerHeight || 900;
+  const stageMax = getStageScrollMax();
+  const sec1Top = sec1EdEl ? Math.round(sec1EdEl.getBoundingClientRect().top + window.scrollY) : (stageMax + vh);
+  const targetY = window.innerWidth > 900
+    ? Math.max(sec1Top, stageMax + Math.round(vh * 1.15))
+    : sec1Top;
+  window.scrollTo(0, targetY);
+  syncStateFromScrollY();
+  if (sec1EdEl) {
+    sec1EdEl.classList.add('revealed', 's1-p1-on', 's1-p2-on', 's1-sub-on');
+  }
+  updateScrollScrubbedSections();
+  if (done) {
+    homeState.homeScrollRestoring = false;
+    persistHomeScrollY(window.scrollY);
+  }
+};
+
 if (!hasDeepViewParam) {
   const resetHomeScrollTop = () => {
     window.scrollTo(0, 0);
@@ -274,7 +455,14 @@ if (!hasDeepViewParam) {
     syncStateFromScrollY();
   };
 
-  if (window.__S25_IS_BACK_NAV) {
+  if (window.__S25_JUMP_SEC1) {
+    jumpToSec1Now(false);
+    requestAnimationFrame(() => jumpToSec1Now(false));
+    window.addEventListener('load', () => {
+      jumpToSec1Now(false);
+      setTimeout(() => jumpToSec1Now(true), 40);
+    });
+  } else if (window.__S25_IS_BACK_NAV) {
     restoreHomeBackScroll(false);
     window.addEventListener('load', () => {
       restoreHomeBackScroll(false);
@@ -283,13 +471,28 @@ if (!hasDeepViewParam) {
   } else {
     try { sessionStorage.removeItem(HOME_SCROLL_STORAGE_KEY); } catch {}
     window.addEventListener('load', () => {
-      if (window.__S25_IS_BACK_NAV) return;
+      if (window.__S25_IS_BACK_NAV || window.__S25_JUMP_SEC1) return;
       resetHomeScrollTop();
       setTimeout(resetHomeScrollTop, 40);
     });
   }
 
   window.addEventListener('pageshow', (e) => {
+    let fromSub = false;
+    try {
+      if (sessionStorage.getItem('s25_last_subpage')) {
+        fromSub = true;
+        sessionStorage.removeItem('s25_last_subpage');
+      }
+    } catch {}
+    if (e.persisted && fromSub) {
+      document.documentElement.classList.add('s25-skip-cover');
+      homeState.coverDismissed = true;
+      const coverEl = document.getElementById('s25Cover');
+      if (coverEl) coverEl.style.display = 'none';
+      jumpToSec1Now(true);
+      return;
+    }
     // When returning via browser Back (bfcache OR cold back_forward), preserve prior milestone!
     if (e.persisted) {
       homeState.homeScrollRestoring = false;
@@ -300,23 +503,33 @@ if (!hasDeepViewParam) {
 
 window.openSec1 = () => window.scrollToSection && window.scrollToSection('sec1Editorial');
 const secParam = renderParams.get('sec');
-if (secParam === '1' || secParam === '2' || secParam === '3' || secParam === '4' || secParam === '5' || secParam === '6') {
+const hashTargetId = (!secParam && hasExplicitHash) ? window.location.hash.slice(1) : '';
+if (secParam === '1' || secParam === '2' || secParam === '3' || secParam === '4' || secParam === '5' || secParam === '6' || hashTargetId) {
   const alignSecTarget = () => {
-    const targetEl = secParam === '6'
-      ? sec6CaseGameEl
-      : (secParam === '5' ? sec5LookbookEl : (secParam === '4' ? sec4SetupEl : (secParam === '3' ? sec3BuilderEl : (secParam === '2' ? sec2BuildsEl : sec1EdEl))));
+    const targetEl = hashTargetId
+      ? document.getElementById(hashTargetId)
+      : (secParam === '6'
+        ? sec6CaseGameEl
+        : (secParam === '5' ? sec5LookbookEl : (secParam === '4' ? sec4SetupEl : (secParam === '3' ? sec3BuilderEl : (secParam === '2' ? sec2BuildsEl : sec1EdEl)))));
     if (!targetEl) return;
     targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
     updateStageVerticalSlide(window.scrollY);
     if (sec1EdEl) sec1EdEl.classList.add('revealed', 's1-p1-on', 's1-p2-on', 's1-sub-on');
-    if (sec2BuildsEl && (secParam === '2' || secParam === '3' || secParam === '4' || secParam === '5' || secParam === '6')) sec2BuildsEl.classList.add('revealed', 'sub-revealed');
-    if (sec3BuilderEl && (secParam === '3' || secParam === '4' || secParam === '5' || secParam === '6')) sec3BuilderEl.classList.add('revealed', 'sub-revealed');
-    if (sec4SetupEl && (secParam === '4' || secParam === '5' || secParam === '6')) sec4SetupEl.classList.add('revealed', 'sub-revealed');
-    if (sec5LookbookEl && (secParam === '5' || secParam === '6')) sec5LookbookEl.classList.add('revealed', 'sub-revealed');
-    if (sec6CaseGameEl && secParam === '6') sec6CaseGameEl.classList.add('revealed', 'sub-revealed');
+    const secLevel = hashTargetId === 'sec6CaseGame' ? 6
+      : hashTargetId === 'sec5Lookbook' ? 5
+      : hashTargetId === 'sec4Setup' ? 4
+      : hashTargetId === 'sec3Builder' ? 3
+      : hashTargetId === 'sec2Builds' ? 2
+      : Number(secParam || 1);
+    if (sec2BuildsEl && secLevel >= 2) sec2BuildsEl.classList.add('revealed', 'sub-revealed');
+    if (sec3BuilderEl && secLevel >= 3) sec3BuilderEl.classList.add('revealed', 'sub-revealed');
+    if (sec4SetupEl && secLevel >= 4) sec4SetupEl.classList.add('revealed', 'sub-revealed');
+    if (sec5LookbookEl && secLevel >= 5) sec5LookbookEl.classList.add('revealed', 'sub-revealed');
+    if (sec6CaseGameEl && secLevel >= 6) sec6CaseGameEl.classList.add('revealed', 'sub-revealed');
+    updateScrollScrubbedSections();
   };
   requestAnimationFrame(alignSecTarget);
-  if (secParam === '3' || secParam === '4' || secParam === '5' || secParam === '6') {
+  if (secParam === '3' || secParam === '4' || secParam === '5' || secParam === '6' || ['sec3Builder', 'sec4Setup', 'sec5Lookbook', 'sec6CaseGame'].includes(hashTargetId)) {
     ensureFullCatalogLoaded().then(() => requestAnimationFrame(alignSecTarget));
   }
 }

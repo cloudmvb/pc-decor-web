@@ -1,0 +1,859 @@
+/* ============================================================================
+   S25 STUDIO × SKYCRUMB LIVING WEATHER SYSTEM (ALL SUBPAGES)
+   Scoped under `body.s25-weather-subpage` — leaves `index.html` and home CSS intact.
+   ============================================================================ */
+
+body.s25-weather-subpage {
+  --s25-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --s25-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --s25-r-xs: 4px;
+  --s25-r-sm: 6px;
+  --s25-r-md: 8px;
+  --s25-r-lg: 12px;
+  --s25-r-pill: 9999px;
+
+  font-family: var(--s25-font-sans);
+  -webkit-font-smoothing: antialiased;
+  background: #cbe8f8;
+  background-attachment: scroll;
+  overflow-x: clip;
+}
+
+/* ===== STACK ORDER & Z-INDEX SAFETY ===== */
+body.s25-weather-subpage .weather-sky-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+body.s25-weather-subpage:not(.weather-layers-on) .weather-sky-backdrop,
+body.s25-weather-subpage:not(.weather-layers-on) .weather-rain-canvas,
+body.s25-weather-subpage:not(.weather-layers-on) .weather-glass-canvas,
+body.s25-weather-subpage:not(.weather-layers-on) .weather-sun-flare {
+  display: none !important;
+}
+
+body.s25-weather-subpage .weather-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+body.s25-weather-subpage .weather-cloudy {
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 92% 48% at 50% 100%, rgba(255, 255, 255, 0.56) 0%, rgba(214, 234, 248, 0.22) 56%, transparent 84%),
+    linear-gradient(180deg, #5ea6d8 0%, #98cbed 44%, #d6eaf8 100%);
+}
+
+body.s25-weather-subpage .weather-storm {
+  z-index: 2;
+  background:
+    radial-gradient(ellipse 88% 52% at 16% 0%, rgba(56, 130, 196, 0.28) 0%, transparent 66%),
+    radial-gradient(ellipse 72% 46% at 86% 24%, rgba(14, 165, 233, 0.14) 0%, transparent 64%),
+    linear-gradient(180deg, #1b3452 0%, #13253c 54%, #0d1b2d 100%);
+}
+
+body.s25-weather-subpage .weather-night {
+  z-index: 3;
+  background:
+    radial-gradient(ellipse 82% 48% at 84% 12%, rgba(14, 165, 233, 0.16) 0%, transparent 64%),
+    radial-gradient(ellipse 70% 42% at 14% 88%, rgba(3, 105, 161, 0.18) 0%, transparent 66%),
+    linear-gradient(180deg, #0b1829 0%, #102239 56%, #152b47 100%);
+}
+
+body.s25-weather-subpage .weather-dawn {
+  z-index: 4;
+  background:
+    radial-gradient(ellipse 100% 46% at 50% 100%, rgba(203, 232, 248, 0.42) 0%, transparent 70%),
+    linear-gradient(180deg, #132a45 0%, #284f78 46%, #7baad1 82%, #b5d6ef 100%);
+}
+
+body.s25-weather-subpage .weather-mist {
+  z-index: 5;
+  background:
+    radial-gradient(ellipse 90% 46% at 50% 0%, rgba(255, 255, 255, 0.56) 0%, transparent 72%),
+    linear-gradient(180deg, #d3e4f2 0%, #e4eff7 52%, #f1f6fa 100%);
+}
+
+body.s25-weather-subpage .weather-rain-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+  display: none;
+}
+
+body.s25-weather-subpage .weather-sun-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  overflow: hidden;
+  display: none;
+  opacity: 0;
+}
+
+body.s25-weather-subpage .weather-sun-overlay .sun-leak,
+body.s25-weather-subpage .weather-sun-overlay .sun-core,
+body.s25-weather-subpage .weather-sun-overlay .sun-rays,
+body.s25-weather-subpage .weather-sun-overlay .sun-rays-secondary {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+body.s25-weather-subpage .weather-sun-overlay .sun-leak {
+  background:
+    radial-gradient(ellipse 68% 48% at 90% 10%, rgba(255, 241, 197, 0.36) 0%, rgba(255, 166, 92, 0.16) 44%, transparent 78%),
+    radial-gradient(ellipse 56% 42% at 62% 24%, rgba(255, 134, 68, 0.12) 0%, rgba(255, 92, 74, 0.05) 48%, transparent 76%);
+}
+
+body.s25-weather-subpage .weather-sun-overlay .sun-core {
+  background: radial-gradient(
+    ellipse 64% 58% at 86% 6%,
+    rgba(255, 252, 238, 0.68) 0%,
+    rgba(255, 236, 186, 0.44) 14%,
+    rgba(255, 206, 136, 0.28) 32%,
+    rgba(244, 168, 102, 0.12) 54%,
+    rgba(244, 168, 102, 0) 78%
+  );
+}
+
+body.s25-weather-subpage .weather-sun-overlay .sun-rays {
+  background: conic-gradient(
+    from 0deg at 86% 6%,
+    transparent 0deg,
+    transparent 175deg,
+    rgba(255, 238, 192, 0.19) 184deg,
+    rgba(255, 248, 224, 0.34) 191deg,
+    transparent 201deg,
+    rgba(255, 224, 164, 0.22) 209deg,
+    rgba(255, 238, 196, 0.14) 216deg,
+    transparent 223deg,
+    rgba(255, 247, 220, 0.36) 230deg,
+    rgba(255, 222, 162, 0.20) 238deg,
+    transparent 247deg,
+    rgba(255, 232, 180, 0.24) 254deg,
+    transparent 266deg,
+    transparent 360deg
+  );
+  -webkit-mask-image: radial-gradient(
+    circle at 86% 6%,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.72) 34%,
+    rgba(0, 0, 0, 0.26) 62%,
+    transparent 88%
+  );
+  mask-image: radial-gradient(
+    circle at 86% 6%,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.72) 34%,
+    rgba(0, 0, 0, 0.26) 62%,
+    transparent 88%
+  );
+}
+
+body.s25-weather-subpage .weather-sun-overlay .sun-rays-secondary {
+  transform-origin: 86% 6%;
+  background: conic-gradient(
+    from 0deg at 86% 6%,
+    transparent 0deg,
+    transparent 181deg,
+    rgba(255, 228, 170, 0.18) 196deg,
+    transparent 208deg,
+    rgba(255, 244, 212, 0.24) 219deg,
+    transparent 231deg,
+    rgba(255, 222, 160, 0.19) 244deg,
+    transparent 260deg,
+    transparent 360deg
+  );
+  -webkit-mask-image: radial-gradient(
+    circle at 86% 6%,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(0, 0, 0, 0.45) 42%,
+    transparent 78%
+  );
+  mask-image: radial-gradient(
+    circle at 86% 6%,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(0, 0, 0, 0.45) 42%,
+    transparent 78%
+  );
+  animation: s25SubSunBreath 8.5s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+body.s25-weather-subpage .weather-sun-overlay.is-post-rain .sun-leak {
+  background:
+    radial-gradient(ellipse 72% 54% at 88% 8%, rgba(255, 245, 210, 0.48) 0%, rgba(255, 206, 110, 0.22) 48%, transparent 82%),
+    radial-gradient(ellipse 64% 48% at 56% 18%, rgba(255, 194, 96, 0.16) 0%, transparent 72%);
+}
+
+body.s25-weather-subpage .weather-sun-overlay.is-post-rain .sun-core {
+  background: radial-gradient(
+    ellipse 76% 68% at 84% 8%,
+    rgba(255, 253, 236, 0.88) 0%,
+    rgba(255, 232, 164, 0.56) 24%,
+    rgba(255, 202, 98, 0.24) 54%,
+    rgba(255, 202, 98, 0) 84%
+  );
+}
+
+body.s25-weather-subpage .weather-sun-overlay.is-post-rain .sun-rays {
+  background: conic-gradient(
+    from 0deg at 84% 8%,
+    transparent 0deg,
+    transparent 174deg,
+    rgba(255, 214, 118, 0.26) 186deg,
+    rgba(255, 244, 198, 0.36) 195deg,
+    transparent 206deg,
+    rgba(255, 206, 102, 0.28) 216deg,
+    transparent 226deg,
+    rgba(255, 244, 198, 0.38) 235deg,
+    rgba(255, 206, 102, 0.24) 244deg,
+    transparent 254deg,
+    rgba(255, 218, 128, 0.22) 262deg,
+    transparent 274deg,
+    transparent 360deg
+  );
+}
+
+body.s25-weather-subpage .weather-sun-overlay.is-post-rain .sun-rays-secondary {
+  background: conic-gradient(
+    from 0deg at 84% 8%,
+    transparent 0deg,
+    transparent 180deg,
+    rgba(255, 212, 110, 0.22) 197deg,
+    transparent 211deg,
+    rgba(255, 244, 196, 0.28) 224deg,
+    transparent 237deg,
+    rgba(255, 204, 96, 0.24) 249deg,
+    transparent 265deg,
+    transparent 360deg
+  );
+}
+
+/* Foreground Optical Camera Lens Flare & Screen-Glass Droplets */
+body.s25-weather-subpage .weather-sun-flare {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  pointer-events: none;
+  overflow: hidden;
+  display: none;
+  opacity: 0;
+}
+
+body.s25-weather-subpage .weather-sun-flare > div {
+  position: absolute;
+  pointer-events: none;
+}
+
+body.s25-weather-subpage .weather-sun-flare .flare-streak {
+  left: 36%;
+  top: calc(6% - 14px);
+  width: 68vw;
+  height: 28px;
+  background: radial-gradient(
+    ellipse 50% 42% at 74% 50%,
+    rgba(255, 252, 236, 0.54) 0%,
+    rgba(255, 224, 152, 0.22) 28%,
+    rgba(196, 232, 255, 0.08) 56%,
+    transparent 82%
+  );
+}
+
+body.s25-weather-subpage .weather-sun-flare .flare-star {
+  left: calc(86% - 170px);
+  top: calc(6% - 170px);
+  width: 340px;
+  height: 340px;
+  background: conic-gradient(
+    from 14deg at 50% 50%,
+    transparent 0deg,
+    rgba(255, 246, 212, 0.28) 6deg,
+    transparent 13deg,
+    transparent 52deg,
+    rgba(255, 234, 184, 0.22) 60deg,
+    transparent 67deg,
+    transparent 112deg,
+    rgba(255, 246, 212, 0.30) 120deg,
+    transparent 127deg,
+    transparent 172deg,
+    rgba(255, 234, 184, 0.22) 180deg,
+    transparent 187deg,
+    transparent 232deg,
+    rgba(255, 246, 212, 0.30) 240deg,
+    transparent 247deg,
+    transparent 292deg,
+    rgba(255, 234, 184, 0.20) 300deg,
+    transparent 308deg,
+    transparent 360deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.45) 36%, transparent 74%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.45) 36%, transparent 74%);
+  animation: s25SubFlarePulse 7s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+body.s25-weather-subpage .weather-sun-flare .flare-halo {
+  left: calc(86% - 210px);
+  top: calc(6% - 210px);
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    transparent 54%,
+    rgba(130, 212, 255, 0.08) 64%,
+    rgba(255, 216, 128, 0.14) 72%,
+    rgba(255, 138, 162, 0.09) 79%,
+    transparent 88%
+  );
+}
+
+body.s25-weather-subpage .weather-sun-flare .flare-ghost {
+  border-radius: 50%;
+  will-change: transform;
+}
+
+body.s25-weather-subpage .weather-sun-flare .flare-ghost-1 {
+  left: calc(68% - 44px);
+  top: calc(27% - 44px);
+  width: 88px;
+  height: 88px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 238, 186, 0.12) 0%,
+    rgba(255, 198, 126, 0.14) 56%,
+    rgba(255, 148, 168, 0.12) 76%,
+    transparent 92%
+  );
+  transform: translate3d(calc(var(--flare-shift, 0) * -18px), calc(var(--flare-shift, 0) * 18px), 0);
+}
+
+body.s25-weather-subpage .weather-sun-flare .flare-ghost-2 {
+  left: calc(50% - 72px);
+  top: calc(48% - 72px);
+  width: 144px;
+  height: 144px;
+  background: radial-gradient(
+    circle,
+    rgba(182, 236, 255, 0.06) 0%,
+    rgba(138, 218, 246, 0.11) 62%,
+    rgba(255, 210, 144, 0.12) 82%,
+    transparent 94%
+  );
+  transform: translate3d(calc(var(--flare-shift, 0) * -32px), calc(var(--flare-shift, 0) * 32px), 0);
+}
+
+body.s25-weather-subpage .weather-sun-flare .flare-ghost-3 {
+  left: calc(30% - 96px);
+  top: calc(70% - 96px);
+  width: 192px;
+  height: 192px;
+  background: radial-gradient(
+    circle,
+    transparent 38%,
+    rgba(255, 212, 138, 0.08) 64%,
+    rgba(136, 216, 255, 0.11) 78%,
+    rgba(255, 144, 152, 0.08) 88%,
+    transparent 96%
+  );
+  transform: translate3d(calc(var(--flare-shift, 0) * -46px), calc(var(--flare-shift, 0) * 46px), 0);
+}
+
+body.s25-weather-subpage .weather-sun-flare.is-post-rain .flare-ghost-1,
+body.s25-weather-subpage .weather-sun-flare.is-post-rain .flare-ghost-2,
+body.s25-weather-subpage .weather-sun-flare.is-post-rain .flare-ghost-3 {
+  opacity: 0.92;
+}
+
+body.s25-weather-subpage .weather-sun-flare .flare-motes {
+  right: 0;
+  top: 0;
+  width: 62vw;
+  height: 62vh;
+  background-image:
+    radial-gradient(circle at 78% 18%, rgba(255, 249, 224, 0.55) 0 1.5px, transparent 3px),
+    radial-gradient(circle at 64% 26%, rgba(255, 240, 198, 0.48) 0 2px, transparent 3.8px),
+    radial-gradient(circle at 88% 34%, rgba(255, 246, 214, 0.52) 0 1.5px, transparent 3.2px),
+    radial-gradient(circle at 52% 14%, rgba(255, 236, 186, 0.42) 0 1.8px, transparent 3.5px),
+    radial-gradient(circle at 72% 44%, rgba(255, 242, 206, 0.36) 0 1.6px, transparent 3.4px),
+    radial-gradient(circle at 42% 32%, rgba(255, 248, 222, 0.34) 0 1.4px, transparent 3px),
+    radial-gradient(circle at 84% 52%, rgba(255, 234, 180, 0.38) 0 1.8px, transparent 3.6px);
+  animation: s25SubMoteDrift 11s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+body.s25-weather-subpage .weather-glass-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 50;
+  pointer-events: none;
+  display: none;
+}
+
+/* Main Content & Topbar Layering */
+body.s25-weather-subpage main,
+body.s25-weather-subpage footer,
+body.s25-weather-subpage #shopUspHost,
+body.s25-weather-subpage #pdpUspHost,
+body.s25-weather-subpage #authUspHost,
+body.s25-weather-subpage #aboutUspHost {
+  position: relative;
+  z-index: 10;
+}
+
+body.s25-weather-subpage .s25-topbar {
+  z-index: 100;
+}
+
+body.s25-weather-subpage .tb-dropdown {
+  z-index: 110;
+}
+
+body.s25-weather-subpage .s25-wish-backdrop,
+body.s25-weather-subpage .cart-backdrop {
+  z-index: 190;
+}
+
+body.s25-weather-subpage .s25-wish-drawer,
+body.s25-weather-subpage .cart-drawer {
+  z-index: 195;
+}
+
+body.s25-weather-subpage .detail-modal-backdrop {
+  z-index: 200;
+}
+
+/* ===== FLOATING WEATHER MODE TOGGLE ===== */
+body.s25-weather-subpage .s25-weather-toggle {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 65;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--s25-r-pill);
+  border: 1px solid rgba(2, 132, 199, 0.28);
+  background: rgba(255, 255, 255, 0.94);
+  color: #071a33;
+  font-family: var(--s25-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: 0 8px 22px rgba(7, 26, 51, 0.12);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+body.s25-weather-subpage .s25-weather-toggle:hover {
+  transform: translateY(-1px);
+  border-color: #0284c7;
+  background: #ffffff;
+}
+
+/* ===== S25 TYPOGRAPHY (JETBRAINS MONO ON TECHNICAL DATA & PRICES) ===== */
+body.s25-weather-subpage .shop-kicker,
+body.s25-weather-subpage .shop-count-pill,
+body.s25-weather-subpage .drawer-category-tag,
+body.s25-weather-subpage .product-badge,
+body.s25-weather-subpage .product-pill-photo,
+body.s25-weather-subpage .product-pill-stock,
+body.s25-weather-subpage .product-price,
+body.s25-weather-subpage .product-old-price,
+body.s25-weather-subpage .s25-pdp-price,
+body.s25-weather-subpage .s25-pdp-oldprice,
+body.s25-weather-subpage .s25-pdp-counter,
+body.s25-weather-subpage .cart-sum-line.total b,
+body.s25-weather-subpage .promo-quick-chip,
+body.s25-weather-subpage .auth-rule-pill,
+body.s25-weather-subpage .auth-role-section-label,
+body.s25-weather-subpage .acc-kpi-box small,
+body.s25-weather-subpage .acc-kpi-box strong,
+body.s25-weather-subpage .acc-pill,
+body.s25-weather-subpage .detail-photo-counter,
+body.s25-weather-subpage .detail-breadcrumb,
+body.s25-weather-subpage #detailModalPrice {
+  font-family: var(--s25-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+body.s25-weather-subpage .shop-kicker,
+body.s25-weather-subpage .drawer-category-tag,
+body.s25-weather-subpage .auth-role-section-label {
+  letter-spacing: 0.11em;
+}
+
+/* ===== S25 STUDIO GEOMETRY RADII (8px CARDS, 12px SHELLS, 9999px PILLS) ===== */
+body.s25-weather-subpage .shop-filter-bar,
+body.s25-weather-subpage .shop-sidebar,
+body.s25-weather-subpage .s25-cart-items-card,
+body.s25-weather-subpage .cart-summary-card,
+body.s25-weather-subpage .checkout-form-card,
+body.s25-weather-subpage .checkout-summary-card,
+body.s25-weather-subpage .checkout-success-card,
+body.s25-weather-subpage .checkout-empty-card,
+body.s25-weather-subpage .qr-modal-box,
+body.s25-weather-subpage .s25-auth-card,
+body.s25-weather-subpage .acc-card,
+body.s25-weather-subpage .s25-pdp-card,
+body.s25-weather-subpage .detail-modal,
+body.s25-weather-subpage .s25-leadtime-banner,
+body.s25-weather-subpage .cart-empty-hero {
+  border-radius: var(--s25-r-lg);
+}
+
+body.s25-weather-subpage .product-item,
+body.s25-weather-subpage .s25-pdp-rel-card,
+body.s25-weather-subpage .cart-row,
+body.s25-weather-subpage .acc-order-item,
+body.s25-weather-subpage .acc-kpi-box,
+body.s25-weather-subpage .shop-search-input,
+body.s25-weather-subpage .shop-select,
+body.s25-weather-subpage .shop-toggle-btn,
+body.s25-weather-subpage .shop-filter-toggle-btn,
+body.s25-weather-subpage .sec3-btn-secondary,
+body.s25-weather-subpage .auth-express-btn,
+body.s25-weather-subpage .auth-radio-opt,
+body.s25-weather-subpage .auth-float-field input,
+body.s25-weather-subpage .auth-order-result,
+body.s25-weather-subpage .auth-role-section,
+body.s25-weather-subpage .acc-track-form input,
+body.s25-weather-subpage .detail-price-box,
+body.s25-weather-subpage .s25-pdp-price-box,
+body.s25-weather-subpage .s25-usp-item {
+  border-radius: var(--s25-r-md);
+}
+
+body.s25-weather-subpage .s25-usp-item {
+  background: rgba(255, 255, 255, 0.88);
+}
+
+body.s25-weather-subpage .s25-topbar .tb-item,
+body.s25-weather-subpage .shop-back-btn,
+body.s25-weather-subpage .shop-count-pill,
+body.s25-weather-subpage .sec3-btn-primary,
+body.s25-weather-subpage .auth-submit-btn,
+body.s25-weather-subpage .shop-tab,
+body.s25-weather-subpage .shop-subtab,
+body.s25-weather-subpage .product-badge,
+body.s25-weather-subpage .product-pill-photo,
+body.s25-weather-subpage .product-pill-stock,
+body.s25-weather-subpage .promo-quick-chip,
+body.s25-weather-subpage .acc-pill {
+  border-radius: var(--s25-r-pill);
+}
+
+/* ===== SUBPAGE PERFORMANCE OPTIMIZATION (ZERO BACKDROP BLUR, CONTAIN CARDS) ===== */
+body.s25-weather-subpage .s25-topbar .tb-item,
+body.s25-weather-subpage .tb-dropdown,
+body.s25-weather-subpage .shop-filter-bar,
+body.s25-weather-subpage .shop-sidebar,
+body.s25-weather-subpage .product-pill-photo,
+body.s25-weather-subpage .product-pill-stock,
+body.s25-weather-subpage .s25-cart-items-card,
+body.s25-weather-subpage .cart-summary-card,
+body.s25-weather-subpage .checkout-form-card,
+body.s25-weather-subpage .checkout-summary-card,
+body.s25-weather-subpage .checkout-success-card,
+body.s25-weather-subpage .checkout-empty-card,
+body.s25-weather-subpage .s25-auth-card,
+body.s25-weather-subpage .acc-card,
+body.s25-weather-subpage .s25-pdp-card,
+body.s25-weather-subpage .detail-modal-backdrop,
+body.s25-weather-subpage .qr-modal-backdrop,
+body.s25-weather-subpage .cart-backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.s25-weather-subpage .s25-topbar .tb-item:not(.tb-cart-cta) {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+body.s25-weather-subpage .tb-dropdown,
+body.s25-weather-subpage .shop-filter-bar,
+body.s25-weather-subpage .shop-sidebar,
+body.s25-weather-subpage .s25-cart-items-card,
+body.s25-weather-subpage .cart-summary-card,
+body.s25-weather-subpage .checkout-form-card,
+body.s25-weather-subpage .checkout-summary-card,
+body.s25-weather-subpage .checkout-success-card,
+body.s25-weather-subpage .checkout-empty-card,
+body.s25-weather-subpage .s25-auth-card,
+body.s25-weather-subpage .acc-card,
+body.s25-weather-subpage .s25-pdp-card {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+body.s25-weather-subpage .detail-modal-backdrop,
+body.s25-weather-subpage .qr-modal-backdrop,
+body.s25-weather-subpage .cart-backdrop {
+  background: rgba(7, 26, 51, 0.56);
+}
+
+body.s25-weather-subpage .product-item,
+body.s25-weather-subpage .s25-pdp-rel-card,
+body.s25-weather-subpage .cart-row,
+body.s25-weather-subpage .acc-order-item {
+  contain: layout style;
+}
+
+/* ===== DARK SKY ADAPTATION (RAINY NIGHT / STORM MODES) ===== */
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-item:not(.tb-cart-cta) {
+  background: rgba(11, 24, 41, 0.90);
+  border-color: rgba(147, 197, 253, 0.24);
+  color: #f8fafc;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-item:not(.tb-cart-cta):hover {
+  background: rgba(16, 36, 62, 0.98);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+body.s25-weather-subpage .s25-topbar .tb-navpill {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.s25-weather-subpage .s25-topbar .tb-item.tb-cart-cta {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(7, 26, 51, 0.14);
+  color: #071a33;
+  box-shadow: 0 4px 12px rgba(7, 26, 51, 0.06);
+}
+
+body.s25-weather-subpage .s25-topbar .tb-item.tb-cart-cta .tb-badge {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+body.s25-weather-subpage .s25-topbar .tb-item.tb-cart-cta:hover,
+body.s25-weather-subpage .s25-topbar .tb-item.tb-cart-cta:focus-visible {
+  background: #071a33;
+  border-color: #071a33;
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -10px rgba(7, 26, 51, 0.42);
+  transition-delay: 0ms;
+}
+
+body.s25-weather-subpage .s25-topbar .tb-item.tb-cart-cta:hover .tb-badge,
+body.s25-weather-subpage .s25-topbar .tb-item.tb-cart-cta:focus-visible .tb-badge,
+body.s25-weather-subpage .s25-topbar .tb-item.tb-cart-cta:active .tb-badge {
+  background: #ffffff;
+  color: #071a33;
+  transform: scale(1.06);
+}
+
+body.s25-weather-subpage .s25-topbar .tb-item.tb-cart-cta:active {
+  background: #0c274a;
+  border-color: #0c274a;
+  color: #ffffff;
+  transform: translateY(0) scale(0.975);
+  box-shadow: 0 6px 14px -8px rgba(7, 26, 51, 0.45);
+  transition-delay: 0ms;
+}
+
+body.s25-weather-subpage .s25-topbar .tb-item.tb-cart-cta.cart-pulse {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.22), 0 10px 22px -10px rgba(2, 132, 199, 0.38);
+  transform: scale(1.045);
+  transition-delay: 0ms;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-navpill {
+  background: rgba(11, 24, 41, 0.92);
+  border-color: rgba(147, 197, 253, 0.24);
+  color: #f8fafc;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-nav-cat {
+  background: rgba(56, 189, 248, 0.14);
+  color: #f8fafc;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-nav-cat:hover,
+body.s25-weather-subpage.weather-dark-nav .tb-dropdown-wrap:hover > .tb-nav-cat,
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-nav-link:hover,
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-nav-link.is-active {
+  background: rgba(56, 189, 248, 0.20);
+  color: #7dd3fc;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-nav-link,
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-nav-search {
+  color: #f8fafc;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-nav-search:hover {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-nav-sep,
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-nav-vr {
+  background: rgba(147, 197, 253, 0.24);
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-item.tb-cart-cta {
+  background: rgba(11, 24, 41, 0.90);
+  border-color: rgba(147, 197, 253, 0.24);
+  color: #f8fafc;
+  box-shadow: 0 10px 24px rgba(4, 12, 24, 0.30);
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-item.tb-cart-cta .tb-badge {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-item.tb-cart-cta:hover,
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-item.tb-cart-cta:focus-visible {
+  background: #f8fafc;
+  border-color: #f8fafc;
+  color: #071a33;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px -10px rgba(248, 250, 252, 0.36);
+  transition-delay: 0ms;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-item.tb-cart-cta:hover .tb-badge,
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-item.tb-cart-cta:focus-visible .tb-badge,
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-item.tb-cart-cta:active .tb-badge {
+  background: #071a33;
+  color: #ffffff;
+  transform: scale(1.06);
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-item.tb-cart-cta:active {
+  background: #e2e8f0;
+  border-color: #e2e8f0;
+  color: #071a33;
+  transform: translateY(0) scale(0.975);
+  transition-delay: 0ms;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-topbar .tb-item.tb-cart-cta.cart-pulse {
+  border-color: #7dd3fc;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.28), 0 10px 24px -10px rgba(56, 189, 248, 0.45);
+  transform: scale(1.045);
+  transition-delay: 0ms;
+}
+
+body.s25-weather-subpage.weather-dark-nav .tb-dropdown {
+  background: rgba(12, 26, 46, 0.98);
+  border-color: rgba(147, 197, 253, 0.24);
+}
+
+body.s25-weather-subpage.weather-dark-nav .tb-dd-item {
+  color: #e2e8f0;
+}
+
+body.s25-weather-subpage.weather-dark-nav .tb-dd-item:hover,
+body.s25-weather-subpage.weather-dark-nav .tb-dd-item.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.34);
+  color: #7dd3fc;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-usp-item {
+  background: rgba(11, 24, 41, 0.86);
+  border-color: rgba(147, 197, 253, 0.22);
+  color: #e2e8f0;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-usp-item b {
+  color: #f8fafc;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-usp-item span {
+  color: #94a3b8;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-usp-item svg {
+  color: #38bdf8;
+}
+
+body.s25-weather-subpage.weather-dark-nav .s25-weather-toggle {
+  background: rgba(11, 24, 41, 0.92);
+  border-color: rgba(125, 211, 252, 0.36);
+  color: #7dd3fc;
+}
+
+body.s25-weather-subpage.weather-dark-nav .shop-hero .shop-title,
+body.s25-weather-subpage.weather-dark-nav .s25-page-shell > div h1,
+body.s25-weather-subpage.weather-dark-nav .s25-pdp-related h2 {
+  color: #f8fafc;
+}
+
+body.s25-weather-subpage.weather-dark-nav .shop-hero .shop-sub {
+  color: #cbd5e1;
+}
+
+body.s25-weather-subpage.weather-dark-nav .shop-hero .shop-kicker,
+body.s25-weather-subpage.weather-dark-nav .s25-page-shell > div .drawer-category-tag,
+body.s25-weather-subpage.weather-dark-nav .s25-pdp-related .drawer-category-tag {
+  color: #7dd3fc;
+}
+
+body.s25-weather-subpage.weather-dark-nav #pdpBreadcrumb,
+body.s25-weather-subpage.weather-dark-nav #pdpBreadcrumb a {
+  color: #cbd5e1;
+}
+
+body.s25-weather-subpage.weather-dark-nav .shop-back-btn {
+  background: rgba(15, 32, 54, 0.88);
+  border-color: rgba(147, 197, 253, 0.28);
+  color: #f8fafc;
+}
+
+@keyframes s25SubSunBreath {
+  0% { opacity: 0.72; transform: rotate(-0.8deg) scale(1); }
+  100% { opacity: 1; transform: rotate(1.1deg) scale(1.03); }
+}
+
+@keyframes s25SubFlarePulse {
+  0% { opacity: 0.78; transform: scale(0.96) rotate(-2deg); }
+  100% { opacity: 1; transform: scale(1.04) rotate(2deg); }
+}
+
+@keyframes s25SubMoteDrift {
+  0% { opacity: 0.55; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0.92; transform: translate3d(-14px, 12px, 0); }
+}
+
+@media (max-width: 768px) {
+  body.s25-weather-subpage .weather-sun-flare .flare-ghost-2 { width: 96px; height: 96px; }
+  body.s25-weather-subpage .weather-sun-flare .flare-ghost-3 { width: 128px; height: 128px; }
+  body.s25-weather-subpage .s25-weather-toggle {
+    right: 12px;
+    bottom: 12px;
+    height: 32px;
+    padding: 0 11px;
+    font-size: 0.66rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.s25-weather-subpage .weather-sun-overlay .sun-rays-secondary,
+  body.s25-weather-subpage .weather-sun-flare .flare-star,
+  body.s25-weather-subpage .weather-sun-flare .flare-motes {
+    animation: none;
+  }
+}

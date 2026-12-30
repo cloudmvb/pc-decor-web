@@ -5,6 +5,7 @@
 import { homeState, renderParams } from './state.js';
 import {
   SITE_SVGS,
+  CATEGORY_BW_SVGS,
   TTG_SVGS,
   SHARED_IMG_HARDWARE,
   SHARED_IMG_DECOR,
@@ -131,7 +132,7 @@ function buildCardHtml(b, i) {
   const t = b.tiers[buildTierState[i]];
   const hasAlt = Boolean(t.altImg && t.altImg !== t.img);
   const dispName = t.name || b.name;
-  const img = `<img class="primary-img ${hasAlt ? 'has-alt' : ''}" data-pimg src="${escHtml(t.img)}" alt="${escHtml(dispName)}" draggable="false" loading="eager" decoding="sync" />`;
+  const img = `<img class="primary-img ${hasAlt ? 'has-alt' : ''}" data-pimg src="${escHtml(t.img)}" alt="${escHtml(dispName)}" draggable="false" loading="lazy" decoding="async" />`;
   const wishId = t.catalogId || `build:${i}:${buildTierState[i] || 0}`;
   const wished = window.S25 ? window.S25.hasWish(wishId) : false;
   const heartSvg = window.S25 ? (wished ? window.S25.ICONS.heartFilled : window.S25.ICONS.heart) : '';
@@ -233,7 +234,7 @@ window.openBuildDetail = (i) => {
     const href = `./shop.html?cat=${encodeURIComponent(cat.key)}${isAll ? '&focus=search' : ''}`;
     return `
       <a class="s25-cat-chip ${isAll ? 'cta' : ''}" href="${href}">
-        ${SITE_SVGS[cat.svgKey] || SITE_SVGS.orbit}
+        ${CATEGORY_BW_SVGS[cat.key] || CATEGORY_BW_SVGS.ALL}
         <span>${cat.short}</span>
         <small>${cnt.toLocaleString('vi-VN')}</small>
       </a>`;
@@ -241,11 +242,46 @@ window.openBuildDetail = (i) => {
 })();
 
 const POLICIES = [
-  { icon: SITE_SVGS.mainboard, t: 'Miễn phí lắp ráp', s: 'Đi dây gọn, test 24h' },
-  { icon: TTG_SVGS.history, t: 'Bảo hành 36 tháng', s: '1 đổi 1 trong 30 ngày' },
-  { icon: TTG_SVGS.location, t: 'Giao nhanh 2h', s: 'Nội thành Hà Nội & HCM' },
-  { icon: TTG_SVGS.map, t: 'Trả góp 0%', s: 'Duyệt hồ sơ 15 phút' },
-  { icon: TTG_SVGS.phone, t: 'Tư vấn 1:1', s: 'Kỹ thuật viên 8h–22h' }
+  {
+    icon: SITE_SVGS.mainboard,
+    t: 'Miễn phí lắp ráp',
+    s: 'Đi dây gọn, test 24h',
+    tag: 'STUDIO LAB',
+    bt: 'Chuẩn Stress-Test 24h',
+    bs: 'Kèm báo cáo nhiệt & chống sốc VGA'
+  },
+  {
+    icon: TTG_SVGS.history,
+    t: 'Bảo hành 36 tháng',
+    s: '1 đổi 1 trong 30 ngày',
+    tag: 'CHÍNH HÃNG',
+    bt: 'Serial điện tử 36T',
+    bs: 'Đổi mới tận nơi • Mượn máy dự phòng'
+  },
+  {
+    icon: TTG_SVGS.location,
+    t: 'Giao nhanh 2h',
+    s: 'Nội thành Hà Nội & HCM',
+    tag: 'TOÀN QUỐC',
+    bt: 'Hệ thống kho 3 miền',
+    bs: 'Đóng gói chống sốc chuyên dụng'
+  },
+  {
+    icon: TTG_SVGS.map,
+    t: 'Trả góp 0%',
+    s: 'Duyệt hồ sơ 15 phút',
+    tag: 'LINH HOẠT',
+    bt: 'Kỳ hạn 3–12 tháng 0%',
+    bs: 'Hỗ trợ thẻ tín dụng & xuất VAT B2B'
+  },
+  {
+    icon: TTG_SVGS.phone,
+    t: 'Tư vấn 1:1',
+    s: 'Kỹ thuật viên 8h–22h',
+    tag: 'CHUYÊN SÂU',
+    bt: 'Hỗ trợ UltraView & Lab',
+    bs: 'Tối ưu FPS, tản nhiệt & góc Decor'
+  }
 ];
 
 export const sec1EdEl = document.getElementById('sec1Editorial');
@@ -254,7 +290,134 @@ const sec1Track = document.getElementById('sec1Track');
 const sec1Wrap = document.getElementById('sec1Wrap');
 const sec1Prog = document.getElementById('sec1Prog');
 sec1Track.innerHTML = SIGNATURE_BUILDS.map(buildCardHtml).join('');
-document.getElementById('sec1Policies').innerHTML = POLICIES.map(p => `<div class="policy">${p.icon}<div><b>${p.t}</b><small>${p.s}</small></div></div>`).join('');
+
+const policyReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const policyLoopState = {
+  container: document.getElementById('sec1Policies'),
+  track: null,
+  setWidth: 0,
+  offset: 0,
+  hovered: false,
+  focusPaused: false,
+  inView: true,
+  tapCard: null,
+  velScale: 1,
+  speedPxPerSec: 46
+};
+
+function rebuildPolicyLoopClones() {
+  const { container, track } = policyLoopState;
+  if (!container || !track) return;
+  track.querySelectorAll('[data-loop-clone="1"]').forEach((el) => el.remove());
+  const baseCards = [...track.querySelectorAll('[data-loop-base="1"]')];
+  if (!baseCards.length) return;
+
+  const firstSetClones = baseCards.map((node) => {
+    const clone = node.cloneNode(true);
+    clone.removeAttribute('data-loop-base');
+    clone.dataset.loopClone = '1';
+    clone.setAttribute('aria-hidden', 'true');
+    clone.setAttribute('tabindex', '-1');
+    return clone;
+  });
+  firstSetClones.forEach((c) => track.appendChild(c));
+
+  const stride = firstSetClones[0].offsetLeft - baseCards[0].offsetLeft;
+  const setWidth = stride > 0 ? stride : baseCards.length * 304;
+  policyLoopState.setWidth = setWidth;
+  policyLoopState.offset = policyLoopState.offset % setWidth;
+
+  const targetScrollW = container.clientWidth + setWidth * 2;
+  let sets = 1;
+  while (track.scrollWidth < targetScrollW && sets < 8) {
+    baseCards.forEach((node) => {
+      const clone = node.cloneNode(true);
+      clone.removeAttribute('data-loop-base');
+      clone.dataset.loopClone = '1';
+      clone.setAttribute('aria-hidden', 'true');
+      clone.setAttribute('tabindex', '-1');
+      track.appendChild(clone);
+    });
+    sets++;
+  }
+}
+
+(function initPoliciesMarquee() {
+  const container = policyLoopState.container;
+  if (!container) return;
+  container.setAttribute('data-loop', 'true');
+  container.innerHTML = `
+    <div class="policy-loop-track">
+      ${POLICIES.map((p) => `
+        <div class="policy flip-wrapper" data-loop-base="1" tabindex="0">
+          <div class="flip-stage">
+            <div class="flip-face flip-front">
+              <span class="policy-ico">${p.icon}</span>
+              <div class="policy-copy"><b>${escHtml(p.t)}</b><small>${escHtml(p.s)}</small></div>
+              <span class="flip-shadow" aria-hidden="true"></span>
+            </div>
+            <div class="flip-face flip-back">
+              <span class="policy-ico is-back">${p.icon}</span>
+              <div class="policy-copy">
+                <span class="policy-back-tag">${escHtml(p.tag)}</span>
+                <b>${escHtml(p.bt)}</b>
+                <small>${escHtml(p.bs)}</small>
+              </div>
+              <span class="flip-shadow" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>`;
+  policyLoopState.track = container.querySelector('.policy-loop-track');
+  rebuildPolicyLoopClones();
+  requestAnimationFrame(rebuildPolicyLoopClones);
+  if ('IntersectionObserver' in window) {
+    const policyIo = new IntersectionObserver((entries) => {
+      if (entries[0]) policyLoopState.inView = entries[0].isIntersecting;
+    }, { rootMargin: '140px 0px' });
+    policyIo.observe(container);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      rebuildPolicyLoopClones();
+      invalidateSec1Bounds();
+      sec1SnapTo(homeState.sec1Spot);
+      if (!homeState.sec1Dragging) homeState.sec1X = homeState.sec1TargetX;
+    });
+  }
+
+  let lastPointerType = '';
+  container.addEventListener('pointerdown', (e) => {
+    lastPointerType = e.pointerType || '';
+  }, { passive: true });
+  container.addEventListener('mouseenter', () => { policyLoopState.hovered = true; });
+  container.addEventListener('mouseleave', () => { policyLoopState.hovered = false; });
+  container.addEventListener('focusin', () => { policyLoopState.focusPaused = true; });
+  container.addEventListener('focusout', (e) => {
+    policyLoopState.focusPaused = Boolean(e.relatedTarget && container.contains(e.relatedTarget));
+  });
+  container.addEventListener('click', (e) => {
+    const isCoarse = window.matchMedia('(hover: none)').matches || lastPointerType === 'touch';
+    if (!isCoarse) return;
+    const card = e.target.closest('.flip-wrapper');
+    if (!card) return;
+    if (policyLoopState.tapCard === card) {
+      card.classList.remove('is-flipped');
+      policyLoopState.tapCard = null;
+      policyLoopState.hovered = false;
+    } else {
+      if (policyLoopState.tapCard) policyLoopState.tapCard.classList.remove('is-flipped');
+      card.classList.add('is-flipped');
+      policyLoopState.tapCard = card;
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (!policyLoopState.tapCard || container.contains(e.target)) return;
+    policyLoopState.tapCard.classList.remove('is-flipped');
+    policyLoopState.tapCard = null;
+    policyLoopState.hovered = false;
+  });
+})();
 
 window.toggleBuildWish = (i) => {
   const b = SIGNATURE_BUILDS[i];
@@ -273,11 +436,19 @@ if (window.S25) {
 const sec1HeadEl = sec2BuildsEl ? sec2BuildsEl.querySelector('.sec1-head') : null;
 let sec1LastX = 0;
 let sec1Moved = 0;
-function sec1Bounds() {
+let _sec1BoundsCache = null;
+let _lastSec1Live = -1;
+let _lastSec1RenderedX = NaN;
+function invalidateSec1Bounds() {
+  _sec1BoundsCache = null;
+}
+function sec1Bounds(force = false) {
+  if (!force && _sec1BoundsCache) return _sec1BoundsCache;
   const cards = sec1Track.children;
-  if (!cards.length) return { min: 0, max: 0, step: 1, offset: 0 };
+  if (!cards.length) return (_sec1BoundsCache = { min: 0, max: 0, step: 1, offset: 0 });
   const cardW = cards[0].offsetWidth;
-  const step = cardW + 28;
+  const trackGap = parseFloat(getComputedStyle(sec1Track).columnGap || getComputedStyle(sec1Track).gap) || 28;
+  const step = cardW + trackGap;
   let offset = 24;
   if (sec1HeadEl && sec1Wrap) {
     const headRect = sec1HeadEl.getBoundingClientRect();
@@ -285,12 +456,13 @@ function sec1Bounds() {
     const padLeft = parseFloat(getComputedStyle(sec1HeadEl).paddingLeft) || 0;
     offset = Math.max(16, (headRect.left - wrapRect.left) + padLeft);
   }
-  const trackW = cardW * cards.length + 28 * Math.max(0, cards.length - 1);
+  const trackW = cardW * cards.length + trackGap * Math.max(0, cards.length - 1);
   const rightBound = sec1Wrap ? (sec1Wrap.clientWidth - trackW - offset) : (offset - step * (cards.length - 1));
-  return { min: Math.min(offset, rightBound), max: offset, step, offset };
+  _sec1BoundsCache = { min: Math.min(offset, rightBound), max: offset, step, offset };
+  return _sec1BoundsCache;
 }
 export function sec1SnapTo(idx) {
-  const b = sec1Bounds();
+  const b = sec1Bounds(!_sec1BoundsCache);
   homeState.sec1Spot = Math.max(0, Math.min(SIGNATURE_BUILDS.length - 1, idx));
   homeState.sec1TargetX = Math.max(b.min, Math.min(b.max, b.offset - homeState.sec1Spot * b.step));
 }
@@ -298,6 +470,7 @@ window.sec1Step = (d) => sec1SnapTo(homeState.sec1Spot + d);
 
 sec1Wrap.addEventListener('pointerdown', (e) => {
   if (e.target.closest('button')) return;
+  invalidateSec1Bounds();
   homeState.sec1Dragging = true; sec1LastX = e.clientX; sec1Moved = 0; homeState.sec1Vel = 0;
   sec1Wrap.classList.add('dragging');
   sec1Wrap.setPointerCapture(e.pointerId);
@@ -320,7 +493,7 @@ const endSec1Drag = (e) => {
       return;
     }
   }
-  const b = sec1Bounds();
+  const b = sec1Bounds(false);
   const projected = homeState.sec1TargetX + homeState.sec1Vel * 14;
   if (projected <= b.min + 4) {
     sec1SnapTo(SIGNATURE_BUILDS.length - 1);
@@ -331,22 +504,54 @@ const endSec1Drag = (e) => {
 sec1Wrap.addEventListener('pointerup', endSec1Drag);
 sec1Wrap.addEventListener('pointercancel', endSec1Drag);
 window.addEventListener('resize', () => {
+  invalidateSec1Bounds();
   sec1SnapTo(homeState.sec1Spot);
   if (!homeState.sec1Dragging) homeState.sec1X = homeState.sec1TargetX;
+  rebuildPolicyLoopClones();
 });
 
 export function tickSec1() {
   if (!sec2BuildsEl) return;
-  if (!homeState.sec1Dragging) homeState.sec1X += (homeState.sec1TargetX - homeState.sec1X) * Math.min(1, 0.14 * homeState.globalTickScale);
-  sec1Track.style.transform = `translate3d(${homeState.sec1X.toFixed(2)}px,0,0)`;
-  const b = sec1Bounds();
-  const live = homeState.sec1Dragging
-    ? Math.max(0, Math.min(SIGNATURE_BUILDS.length - 1, Math.round((b.offset - homeState.sec1X) / b.step)))
-    : homeState.sec1Spot;
-  [...sec1Track.children].forEach((c, i) => c.classList.toggle('spot', i === live));
-  const w = 100 / SIGNATURE_BUILDS.length;
-  sec1Prog.style.width = `${w}%`;
-  sec1Prog.style.transform = `translateX(${live * 100}%)`;
+  if (!homeState.sec1Dragging) {
+    const diff = homeState.sec1TargetX - homeState.sec1X;
+    if (Math.abs(diff) <= 0.08) {
+      homeState.sec1X = homeState.sec1TargetX;
+    } else {
+      homeState.sec1X += diff * Math.min(1, 0.14 * homeState.globalTickScale);
+    }
+  }
+  const movedSec1 = homeState.sec1Dragging || Number.isNaN(_lastSec1RenderedX) || Math.abs(homeState.sec1X - _lastSec1RenderedX) > 0.05;
+  if (movedSec1) {
+    _lastSec1RenderedX = homeState.sec1X;
+    sec1Track.style.transform = `translate3d(${homeState.sec1X.toFixed(2)}px,0,0)`;
+  }
+  if (movedSec1 || _lastSec1Live !== homeState.sec1Spot || homeState.sec1Dragging) {
+    const b = sec1Bounds(false);
+    const live = homeState.sec1Dragging
+      ? Math.max(0, Math.min(SIGNATURE_BUILDS.length - 1, Math.round((b.offset - homeState.sec1X) / b.step)))
+      : homeState.sec1Spot;
+    if (live !== _lastSec1Live) {
+      _lastSec1Live = live;
+      [...sec1Track.children].forEach((c, i) => c.classList.toggle('spot', i === live));
+      const w = 100 / SIGNATURE_BUILDS.length;
+      sec1Prog.style.width = `${w}%`;
+      sec1Prog.style.transform = `translateX(${live * 100}%)`;
+    }
+  }
+
+  if (policyLoopState.inView && policyLoopState.track && policyLoopState.setWidth > 0 && !policyReducedMotion) {
+    const shouldPause = policyLoopState.hovered || policyLoopState.focusPaused || Boolean(policyLoopState.tapCard);
+    const targetVel = shouldPause ? 0 : 1;
+    const easeRate = shouldPause ? 0.34 : 0.12;
+    policyLoopState.velScale += (targetVel - policyLoopState.velScale) * Math.min(1, easeRate * (homeState.globalTickScale || 1));
+    if (shouldPause && policyLoopState.velScale < 0.01) policyLoopState.velScale = 0;
+    const dtSec = (16.6667 * (homeState.globalTickScale || 1)) / 1000;
+    const stepPx = dtSec * policyLoopState.speedPxPerSec * policyLoopState.velScale;
+    if (stepPx > 0.01) {
+      policyLoopState.offset = (policyLoopState.offset + stepPx) % policyLoopState.setWidth;
+      policyLoopState.track.style.transform = `translate3d(${(-policyLoopState.offset).toFixed(2)}px, 0, 0)`;
+    }
+  }
 }
 
 window.addBuildToCart = (i) => {

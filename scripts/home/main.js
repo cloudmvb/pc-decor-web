@@ -26,6 +26,7 @@ import { renderSec4Setup, updateSec4BuildLinkage } from './sec4-ecosystem-bookin
 import { renderSec5Lookbook } from './sec5-lookbook.js';
 import { renderSec6CaseGame } from './sec6-case-game.js';
 import { updateScrollScrubbedSections } from './scroll-effects.js';
+import { tickWeatherFx } from './weather-fx.js';
 
 // Wire decoupled cross-section hooks
 registerCatalogRefreshListener(() => {
@@ -36,6 +37,7 @@ registerCatalogRefreshListener(() => {
   if (homeState.focusedGroupId && GROUPS_CONFIG[homeState.focusedGroupId]) {
     renderDrawer(GROUPS_CONFIG[homeState.focusedGroupId], homeState.focusedGroupId);
   }
+  requestAnimationFrame(() => updateScrollScrubbedSections());
 });
 setBuilderLinkageHook(() => updateSec4BuildLinkage());
 registerScrollScrubUpdater(() => updateScrollScrubbedSections());
@@ -144,6 +146,7 @@ function animate(currentTime) {
   }
   updateMagneticCursorPill();
   if (typeof tickSec1 === 'function') tickSec1();
+  tickWeatherFx(now);
 
   if (!prefersReducedMotion) {
     renderThreeUIConstellation(now);

@@ -180,7 +180,7 @@ export function renderSec5Lookbook() {
       <button type="button" class="sec5-zone ${isHero ? 'is-hero-zone' : ''} ${isHot ? 'is-hot' : ''} ${isSkipped ? 'is-skipped' : ''}" data-sec5-idx="${idx}" onclick="setSec5Hotspot(${idx})" onmouseenter="setSec5Hotspot(${idx})">
         <div class="sec5-zone-media">
           <span class="sec5-hotspot-pin"><span class="sec5-hotspot-dot"></span><span>0${idx + 1}</span></span>
-          <img src="${escHtml(imgUrl)}" alt="${escHtml(nameText)}" decoding="sync" />
+          <img src="${escHtml(imgUrl)}" alt="${escHtml(nameText)}" loading="lazy" decoding="async" />
         </div>
         <div class="sec5-zone-meta">
           <span class="sec5-zone-role">${escHtml(role)}</span>
@@ -233,7 +233,7 @@ export function renderSec5Lookbook() {
           <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSec5Item(${idx})" />
           <span class="sec5-check-box">${checkSvg}</span>
         </label>
-        <img class="sec5-row-thumb" src="${escHtml(imgUrl)}" alt="${escHtml(item ? item.n : role)}" decoding="sync" />
+        <img class="sec5-row-thumb" src="${escHtml(imgUrl)}" alt="${escHtml(item ? item.n : role)}" loading="lazy" decoding="async" />
         <div class="sec5-row-body">
           <div class="sec5-row-top">
             <span class="sec5-row-idx">0${idx + 1}</span>

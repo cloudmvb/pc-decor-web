@@ -63,7 +63,7 @@ export const homeState = {
   sec1Spot: 0,
 
   // Homepage scroll position persistence & back-nav restoration
-  homeScrollRestoring: Boolean(window.__S25_IS_BACK_NAV),
+  homeScrollRestoring: Boolean(window.__S25_IS_BACK_NAV || window.__S25_JUMP_SEC1),
   homeScrollSaveTimer: 0
 };
 

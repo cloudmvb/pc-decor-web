@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đánh giá Kiến trúc SKYCRUMB ERP | mattpocock-skills</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+      mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+      window.__MERMAID_LOADED__ = true;
+    </script>
+    <style>
+      .seam { border-style: dashed; }
+      .leak { stroke: #dc2626; }
+      .deep { background: linear-gradient(135deg, #0f172a, #1e293b); }
+      .mermaid svg { max-width: 100%; height: auto; }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-slate-900 font-sans antialiased">
+    <main class="max-w-6xl mx-auto px-6 py-10 space-y-10">
+      <header class="space-y-4 border-b border-slate-200 pb-6">
+        <div class="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">SKYCRUMB ERP | Nhóm 5 | D13.48.03</p>
+            <h1 class="text-3xl font-bold tracking-tight text-slate-900 mt-1">Đánh giá Kiến trúc theo chuẩn mattpocock-skills</h1>
+          </div>
+          <span class="text-xs font-mono bg-white border border-slate-300 px-3 py-1.5 rounded-md text-slate-700">2026-12-11 | 16 Bảng 3NF | 88 CHECK | 11 Chỉ mục | 36/36 Tests</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-6 bg-white border border-slate-200 rounded-lg px-4 py-3 text-xs font-medium text-slate-700">
+          <span class="font-bold uppercase tracking-wider text-slate-900">Ký hiệu:</span>
+          <span class="inline-flex items-center gap-2"><span class="w-4 h-4 rounded border-2 border-sky-600 bg-white inline-block"></span> Hộp viền liền = Module</span>
+          <span class="inline-flex items-center gap-2"><span class="w-4 h-4 rounded deep inline-block"></span> Hộp tối đậm = Deep Module (Mô-đun sâu)</span>
+          <span class="inline-flex items-center gap-2"><span class="w-6 border-t-2 border-dashed border-emerald-600 inline-block"></span> Đường nét đứt = Seam (Đường nối)</span>
+          <span class="inline-flex items-center gap-2 text-red-700"><span class="w-6 border-t-2 border-red-600 inline-block"></span> Mũi tên đỏ = Rò rỉ trách nhiệm / Divergent Change</span>
+        </div>
+      </header>
+
+      <section id="candidates" class="space-y-10">
+        <!-- CANDIDATE 1: COMPLETED DEEPENING -->
+        <article id="candidate-1" class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span class="text-xs uppercase tracking-wider font-bold text-slate-500">Ứng viên 01 | Đã hoàn thành triển khai</span>
+              <h2 class="text-xl font-bold text-slate-900 mt-1">Đào sâu Đường nối Database và tách xác thực mật mã khỏi tầng lưu trữ</h2>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs font-bold">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Strong (Đã hoàn tất)</span>
+              <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-200">local-substitutable</span>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">2 Concrete Adapters</span>
+            </div>
+          </div>
+
+          <div class="font-mono text-xs text-slate-700 bg-stone-50 border border-slate-200 rounded-lg px-3 py-2">
+            Tệp liên quan: scripts/server/db/client.mjs, errors.mjs, adapters/mssql-adapter.mjs, adapters/sqlite-adapter.mjs, auth-crypto.mjs, db.mjs, database/schema.sqlite.sql, tests/db-seam.test.mjs
+          </div>
+
+          <!-- Before / After Side-by-side Mass Diagram -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="border border-red-200 bg-red-50/40 rounded-lg p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs uppercase tracking-wider font-bold text-red-700">Trước: db.mjs đơn khối (Shallow &amp; Divergent Change)</span>
+                <span class="text-[11px] font-mono text-red-700">13+ exports lẫn lộn</span>
+              </div>
+              <div class="bg-white border border-slate-300 rounded p-2.5 text-center text-xs font-semibold">
+                api-router.mjs + server.mjs + migrate-sqlite-to-mssql.mjs
+              </div>
+              <div class="flex justify-center gap-6 text-[11px] font-bold text-red-600">
+                <span>↓ Truy vấn SQL</span>
+                <span>↓ Rò rỉ scrypt / HMAC (Divergent Change)</span>
+              </div>
+              <div class="bg-red-100 border-2 border-red-500 rounded p-3 space-y-2">
+                <div class="text-xs font-bold uppercase tracking-wider text-red-900">Interface rộng + Biến trạng thái toàn cục</div>
+                <div class="text-[11px] font-mono text-red-900">dbAll | dbGet | dbRun | dbTransaction | initDatabase | getMssqlPool + hashPassword | signSessionToken</div>
+                <div class="bg-white border border-red-300 rounded p-2 text-xs text-slate-700">
+                  462 dòng trộn kết nối SQL với mật mã; thiếu schema.sqlite.sql 1:1 nên không kiểm thử cô lập trên :memory: được.
+                </div>
+              </div>
+              <div class="text-center text-xs font-bold text-red-700 pt-1">Ràng buộc cứng vào SQL Server / tệp .db thật</div>
+            </div>
+
+            <div class="border border-emerald-200 bg-emerald-50/40 rounded-lg p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs uppercase tracking-wider font-bold text-emerald-800">Sau: Deep Module tại Seam + Module Mật mã riêng</span>
+                <span class="text-[11px] font-mono text-emerald-800">Interface 5 phương thức</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 items-stretch">
+                <div class="col-span-2 space-y-2">
+                  <div class="bg-sky-600 text-white rounded p-2.5 text-center">
+                    <div class="text-[11px] font-bold uppercase tracking-wider">Interface (db/client.mjs)</div>
+                    <div class="text-[11px] font-mono mt-0.5">all | get | run | transaction | health</div>
+                  </div>
+                  <div class="deep text-white rounded p-3 space-y-1">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Deep Implementation (Ẩn kín)</div>
+                    <div class="text-[11px] text-slate-200">errors.mjs (? sang @pN, Date, lỗi 2627/547)</div>
+                    <div class="text-[11px] text-slate-200">db.mjs (Composition root + tương thích)</div>
+                  </div>
+                </div>
+                <div class="bg-blue-50 border-2 border-blue-600 rounded p-2.5 flex flex-col justify-between">
+                  <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-blue-800">Pure Module</div>
+                    <div class="text-xs font-mono font-bold text-slate-900 mt-0.5">auth-crypto.mjs</div>
+                  </div>
+                  <div class="text-[11px] text-slate-700">scrypt + HMAC độc lập (secret, TTL)</div>
+                </div>
+              </div>
+              <div class="border-t-2 seam border-emerald-600 pt-2 relative">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">Seam: 2 Concrete Adapters</span>
+                <div class="grid grid-cols-2 gap-2 mt-2 text-xs">
+                  <div class="bg-white border border-emerald-500 rounded p-2">
+                    <div class="font-bold text-emerald-900">mssql-adapter.mjs</div>
+                    <div class="text-[11px] text-slate-600">SQL Server 2022 (88 CHECK, 11 Chỉ mục)</div>
+                  </div>
+                  <div class="bg-white border border-sky-500 rounded p-2">
+                    <div class="font-bold text-sky-900">sqlite-adapter.mjs</div>
+                    <div class="text-[11px] text-slate-600">schema.sqlite.sql 1:1 (:memory: 11/11 test)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-slate-200 bg-white p-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Đồ thị phụ thuộc sau tái cấu trúc (Mermaid)</div>
+            <pre class="mermaid">
+flowchart LR
+  Router["api-router.mjs (54 HTTP Endpoints)"] --> Auth["auth-crypto.mjs (Pure Module)"]
+  Router --> Seam["db/client.mjs (Interface 5 phương thức)"]
+  Test["tests/db-seam.test.mjs (11/11 Pass)"] --> Seam
+  Seam -. Seam .-> MSSQL["mssql-adapter.mjs (SkyCrumbERP)"]
+  Seam -. Seam Local-substitutable .-> SQLite["sqlite-adapter.mjs (schema.sqlite.sql / :memory:)"]
+  classDef deep fill:#0f172a,color:#ffffff,stroke:#0284c7,stroke-width:2px;
+  classDef adapter fill:#ecfdf5,color:#065f46,stroke:#059669,stroke-width:1.5px;
+  class Seam deep;
+  class MSSQL,SQLite adapter;
+            </pre>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div><span class="font-bold text-slate-900">Vấn đề cũ:</span> Tệp <code class="font-mono text-xs bg-stone-100 px-1 py-0.5 rounded">db.mjs</code> gộp hai lý do thay đổi độc lập (truy cập SQL và mật mã xác thực) sau một giao diện rộng và thiếu lược đồ <code class="font-mono text-xs bg-stone-100 px-1 py-0.5 rounded">SQLite</code> 1:1 cho kiểm thử.</div>
+            <div><span class="font-bold text-slate-900">Giải pháp đã làm:</span> Đưa <code class="font-mono text-xs bg-stone-100 px-1 py-0.5 rounded">scrypt</code>/<code class="font-mono text-xs bg-stone-100 px-1 py-0.5 rounded">HMAC</code> ra <code class="font-mono text-xs bg-stone-100 px-1 py-0.5 rounded">auth-crypto.mjs</code>, rút giao diện <code class="font-mono text-xs bg-stone-100 px-1 py-0.5 rounded">createDatabase</code> về năm phương thức và chuẩn hóa lược đồ 16 bảng, 88 <code class="font-mono text-xs bg-stone-100 px-1 py-0.5 rounded">CHECK</code>, 11 chỉ mục.</div>
+          </div>
+
+          <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs font-semibold text-slate-800">
+            <li class="bg-stone-100 rounded px-3 py-2">Leverage: 1 Interface, 54 tuyến &amp; 11 test</li>
+            <li class="bg-stone-100 rounded px-3 py-2">Locality: Lỗi SQL tách khỏi mật mã</li>
+            <li class="bg-stone-100 rounded px-3 py-2">2 Adapter chứng minh Seam thật</li>
+            <li class="bg-stone-100 rounded px-3 py-2">11/11 ca test chạy :memory: không mock</li>
+          </ul>
+
+          <div class="bg-amber-50 border border-amber-300 text-amber-950 rounded-lg px-4 py-2.5 text-xs font-medium">
+            <strong>Tham chiếu ADR:</strong> Ghi nhận chính thức tại <code class="font-mono bg-amber-100 px-1 rounded">docs/adr/0001</code> (Seam thay ORM), <code class="font-mono bg-amber-100 px-1 rounded">docs/adr/0002</code> (Tách auth-crypto.mjs) và <code class="font-mono bg-amber-100 px-1 rounded">docs/adr/0004</code> (88 CHECK + uq_pt_external_ref).
+          </div>
+        </article>
+
+        <!-- CANDIDATE 2: TOP RECOMMENDATION -->
+        <article id="candidate-2" class="bg-white border-2 border-emerald-500 rounded-xl p-6 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span class="text-xs uppercase tracking-wider font-bold text-emerald-700">Ứng viên 02 | Khuyến nghị ưu tiên tiếp theo</span>
+              <h2 class="text-xl font-bold text-slate-900 mt-1">Phân tách api-router.mjs (3.694 dòng) thành bảy Module theo GLOSSARY.md</h2>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs font-bold">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Strong</span>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">in-process + local-substitutable</span>
+            </div>
+          </div>
+
+          <div class="font-mono text-xs text-slate-700 bg-stone-50 border border-slate-200 rounded-lg px-3 py-2">
+            Tệp liên quan: scripts/server/api-router.mjs, scripts/server/validators.mjs, scripts/server/db/client.mjs, GLOSSARY.md
+          </div>
+
+          <!-- Cross-Section Before / After -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="border border-red-200 bg-red-50/40 rounded-lg p-4 space-y-2.5">
+              <div class="text-xs uppercase tracking-wider font-bold text-red-700">Trước: Một tệp 3.694 dòng trộn lẫn 7 miền nghiệp vụ</div>
+              <div class="border-l-4 border-red-500 bg-white p-2.5 rounded text-xs">
+                <strong>api-router.mjs (Dải đơn khối):</strong> Chứa đồng thời 54 tuyến HTTP cho Đăng nhập, Danh mục, Phiếu nhập kho, Hóa đơn bán hàng, Tồn kho theo kệ, Giao dịch thu chi, SePay Webhook và Báo cáo.
+              </div>
+              <div class="border-l-4 border-red-400 bg-white p-2.5 rounded text-xs text-red-800">
+                Rò rỉ ngữ cảnh: Thay đổi công thức chiết khấu Hóa đơn bán hàng dễ va chạm cùng tệp với luồng OTP Email hoặc Sổ quỹ.
+              </div>
+              <div class="border-l-4 border-slate-400 bg-white p-2.5 rounded text-xs">
+                Khó test đơn vị từng phân hệ độc lập mà không nạp toàn bộ bộ định tuyến HTTP lớn.
+              </div>
+            </div>
+
+            <div class="border border-emerald-200 bg-emerald-50/40 rounded-lg p-4 space-y-2.5">
+              <div class="text-xs uppercase tracking-wider font-bold text-emerald-800">Sau: 7 Module nghiệp vụ gọn nhận chung Interface Database</div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-white border border-sky-400 rounded p-2"><strong>Xác thực &amp; Vai trò</strong><br /><span class="text-[11px] text-slate-600">Gọi auth-crypto.mjs</span></div>
+                <div class="bg-white border border-sky-400 rounded p-2"><strong>Sản phẩm &amp; Danh mục</strong><br /><span class="text-[11px] text-slate-600">Khách hàng, Nhà cung cấp</span></div>
+                <div class="bg-white border border-sky-400 rounded p-2"><strong>Phiếu nhập kho</strong><br /><span class="text-[11px] text-slate-600">Giá vốn MAC &amp; Phải trả</span></div>
+                <div class="bg-white border border-sky-400 rounded p-2"><strong>Hóa đơn bán hàng</strong><br /><span class="text-[11px] text-slate-600">POS / B2B / WEB3D</span></div>
+                <div class="bg-white border border-emerald-500 rounded p-2"><strong>Tồn kho &amp; Điều chuyển</strong><br /><span class="text-[11px] text-slate-600">Tồn kho theo kệ &amp; Sổ cái</span></div>
+                <div class="bg-white border border-emerald-500 rounded p-2"><strong>Giao dịch thu chi &amp; Báo cáo</strong><br /><span class="text-[11px] text-slate-600">SePay &amp; Xuất nhập tồn</span></div>
+              </div>
+              <div class="deep text-white rounded p-2 text-center text-xs font-mono">
+                Cùng nhận một phụ thuộc duy nhất: db = createDatabase(adapter)
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div><span class="font-bold text-slate-900">Vấn đề:</span> Bộ định tuyến <code class="font-mono text-xs bg-stone-100 px-1 py-0.5 rounded">api-router.mjs</code> dài 3.694 dòng đang giữ mọi logic HTTP và nghiệp vụ trong một tệp đơn nhất.</div>
+            <div><span class="font-bold text-slate-900">Giải pháp:</span> Chia theo bảy ranh giới khái niệm trong <code class="font-mono text-xs bg-stone-100 px-1 py-0.5 rounded">GLOSSARY.md</code>, mỗi Module nhận <code class="font-mono text-xs bg-stone-100 px-1 py-0.5 rounded">(req, res, db)</code> thay vì gọi biến toàn cục.</div>
+          </div>
+
+          <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs font-semibold text-slate-800">
+            <li class="bg-emerald-50 border border-emerald-200 rounded px-3 py-2">Locality: Cô lập lỗi theo miền</li>
+            <li class="bg-emerald-50 border border-emerald-200 rounded px-3 py-2">Tiêm db :memory: test từng miền</li>
+            <li class="bg-emerald-50 border border-emerald-200 rounded px-3 py-2">Thu hẹp tệp 3.694 dòng</li>
+            <li class="bg-emerald-50 border border-emerald-200 rounded px-3 py-2">Khớp 1:1 từ vựng GLOSSARY.md</li>
+          </ul>
+        </article>
+
+        <!-- CANDIDATE 3: INVENTORY STOCK CONSOLIDATION -->
+        <article id="candidate-3" class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span class="text-xs uppercase tracking-wider font-bold text-slate-500">Ứng viên 03 | Mở rộng tính sâu nghiệp vụ kho</span>
+              <h2 class="text-xl font-bold text-slate-900 mt-1">Hợp nhất quy tắc Tồn kho theo kệ và ghi Sổ cái thẻ kho vào một Deep Module</h2>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs font-bold">
+              <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Worth exploring</span>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">in-process</span>
+            </div>
+          </div>
+
+          <div class="font-mono text-xs text-slate-700 bg-stone-50 border border-slate-200 rounded-lg px-3 py-2">
+            Tệp liên quan: scripts/server/api-router.mjs, GLOSSARY.md, docs/adr/0003-append-only-inventory-ledger-with-stock-balance.md, docs/adr/0005-two-step-inter-warehouse-stock-transfers.md
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-red-200 bg-white p-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-red-700 mb-2">Trước: Bốn luồng tự trừ kệ và tự ghi Sổ cái thẻ kho rời rạc</div>
+              <pre class="mermaid">
+flowchart LR
+  POS["Bán tại quầy (POS)"] -. lặp kiểm tra .-> WS["Tồn kho theo kệ"]
+  WEB["Đơn trực tuyến WEB3D"] -. lặp kiểm tra .-> WS
+  TR["Phiếu điều chuyển kho"] -. lặp kiểm tra .-> IL["Sổ cái thẻ kho"]
+  ADJ["Kiểm kê điều chỉnh"] -. lặp kiểm tra .-> IL
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class POS,WEB,TR,ADJ leak;
+              </pre>
+            </div>
+            <div class="rounded-lg border border-emerald-200 bg-white p-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">Sau: Bốn luồng đi qua một Deep Module Kho thống nhất</div>
+              <pre class="mermaid">
+flowchart LR
+  C["POS / WEB3D / Điều chuyển / Kiểm kê"] --> InvMod["Deep Module: InventoryLedger (Interface: reserve, release, postMovement)"]
+  InvMod --> DB["db.transaction() -> warehouse_stocks + inventory_ledger"]
+  classDef deep fill:#0f172a,color:#ffffff,stroke:#059669,stroke-width:2px;
+  class InvMod deep;
+              </pre>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div><span class="font-bold text-slate-900">Vấn đề:</span> Công thức kiểm tra phần khả dụng và ghi dòng biến động <code class="font-mono text-xs bg-stone-100 px-1 py-0.5 rounded">qty_change</code> đang rải rác tại bốn luồng nghiệp vụ xuất nhập.</div>
+            <div><span class="font-bold text-slate-900">Giải pháp:</span> Gom vào một Deep Module cung cấp ba thao tác bất biến để tự động giữ đồng bộ Tồn kho theo kệ và Sổ cái thẻ kho.</div>
+          </div>
+
+          <ul class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-semibold text-slate-800">
+            <li class="bg-stone-100 rounded px-3 py-2">Leverage: 1 Module phục vụ 4 luồng xuất nhập</li>
+            <li class="bg-stone-100 rounded px-3 py-2">Loại bỏ lặp kiểm tra giữ chỗ</li>
+            <li class="bg-stone-100 rounded px-3 py-2">Locality: Khóa quy tắc thẻ kho tại 1 điểm</li>
+          </ul>
+
+          <div class="bg-amber-50 border border-amber-300 text-amber-950 rounded-lg px-4 py-2.5 text-xs font-medium">
+            <strong>Tham chiếu ADR:</strong> Tuân thủ <code class="font-mono bg-amber-100 px-1 rounded">docs/adr/0003</code> (Sổ cái chỉ ghi nối tiếp) và <code class="font-mono bg-amber-100 px-1 rounded">docs/adr/0005</code> (Điều chuyển hai bước IN_TRANSIT sang COMPLETED).
+          </div>
+        </article>
+      </section>
+
+      <!-- TOP RECOMMENDATION -->
+      <section id="top-recommendation" class="deep text-white rounded-xl p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1 max-w-3xl">
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-300">Khuyến nghị hàng đầu sau giai đoạn chuẩn hóa CSDL</div>
+          <h2 class="text-xl font-bold">Triển khai Ứng viên 02: Phân tách api-router.mjs theo 7 miền GLOSSARY.md</h2>
+          <p class="text-sm text-slate-200">
+            Khi tầng cơ sở dữ liệu đã có Seam hai Adapter hoàn chỉnh và 11 ca test tự động, việc chia nhỏ bộ định tuyến 3.694 dòng thành bảy Module theo ngôn ngữ miền sẽ mở khóa kiểm thử nhanh từng phân hệ bằng chính Adapter `:memory:`.
+          </p>
+        </div>
+        <a href="#candidate-2" class="px-4 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition">
+          Xem chi tiết Ứng viên 02 ↑
+        </a>
+      </section>
+    </main>
+  </body>
+</html>

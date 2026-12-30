@@ -105,6 +105,7 @@ BEGIN
     receivable_debt DECIMAL(18,2) NOT NULL DEFAULT 0 CHECK (receivable_debt >= 0),
     total_spent DECIMAL(18,2) NOT NULL DEFAULT 0 CHECK (total_spent >= 0),
     is_active TINYINT NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+    password_hash NVARCHAR(255) NOT NULL DEFAULT N'',
     created_at DATETIME2 NOT NULL DEFAULT GETDATE()
   );
 END;
@@ -171,6 +172,8 @@ BEGIN
     debt_amount DECIMAL(18,2) NOT NULL DEFAULT 0 CHECK (debt_amount >= 0),
     payment_status NVARCHAR(20) NOT NULL DEFAULT N'PAID' CHECK (payment_status IN ('PAID', 'PARTIAL', 'UNPAID')),
     created_at DATETIME2 NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT CHK_pr_paid_le_total CHECK (paid_amount <= total_amount),
+    CONSTRAINT CHK_pr_debt_balance CHECK (debt_amount = total_amount - paid_amount),
     CONSTRAINT FK_pr_supplier FOREIGN KEY (supplier_id) REFERENCES dbo.suppliers(id) ON DELETE NO ACTION,
     CONSTRAINT FK_pr_warehouse FOREIGN KEY (warehouse_id) REFERENCES dbo.warehouses(id) ON DELETE NO ACTION,
     CONSTRAINT FK_pr_user FOREIGN KEY (created_by) REFERENCES dbo.users(id) ON DELETE NO ACTION
@@ -217,6 +220,8 @@ BEGIN
     payment_status NVARCHAR(20) NOT NULL DEFAULT N'PAID' CHECK (payment_status IN ('PAID', 'PARTIAL', 'UNPAID')),
     fulfillment_status NVARCHAR(20) NOT NULL DEFAULT N'COMPLETED' CHECK (fulfillment_status IN ('COMPLETED', 'PROCESSING', 'DELIVERED')),
     created_at DATETIME2 NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT CHK_si_paid_le_total CHECK (paid_amount <= total_amount),
+    CONSTRAINT CHK_si_debt_balance CHECK (debt_amount = total_amount - paid_amount),
     CONSTRAINT FK_si_customer FOREIGN KEY (customer_id) REFERENCES dbo.customers(id) ON DELETE NO ACTION,
     CONSTRAINT FK_si_warehouse FOREIGN KEY (warehouse_id) REFERENCES dbo.warehouses(id) ON DELETE NO ACTION,
     CONSTRAINT FK_si_user FOREIGN KEY (created_by) REFERENCES dbo.users(id) ON DELETE NO ACTION
@@ -288,6 +293,7 @@ BEGIN
     note NVARCHAR(MAX) NOT NULL DEFAULT N'',
     created_by INT NULL,
     created_at DATETIME2 NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT CHK_ledger_nonzero CHECK (qty_change <> 0),
     CONSTRAINT FK_ledger_warehouse FOREIGN KEY (warehouse_id) REFERENCES dbo.warehouses(id) ON DELETE NO ACTION,
     CONSTRAINT FK_ledger_product FOREIGN KEY (product_id) REFERENCES dbo.products(id) ON DELETE NO ACTION,
     CONSTRAINT FK_ledger_user FOREIGN KEY (created_by) REFERENCES dbo.users(id) ON DELETE NO ACTION
@@ -310,9 +316,11 @@ BEGIN
     amount DECIMAL(18,2) NOT NULL CHECK (amount > 0),
     payment_method NVARCHAR(50) NOT NULL DEFAULT N'BANK_TRANSFER',
     note NVARCHAR(MAX) NOT NULL DEFAULT N'',
+    external_ref NVARCHAR(120) NULL,
     created_by INT NULL,
     created_at DATETIME2 NOT NULL DEFAULT GETDATE(),
     CONSTRAINT CK_pt_tx_direction CHECK (tx_direction IN ('RECEIPT_FROM_CUSTOMER', 'OTHER_RECEIPT', 'PAYMENT_TO_SUPPLIER', 'OPERATING_EXPENSE')),
+    CONSTRAINT CHK_pt_code_len CHECK (LEN(LTRIM(RTRIM(payment_code))) >= 4),
     CONSTRAINT FK_pt_customer FOREIGN KEY (customer_id) REFERENCES dbo.customers(id) ON DELETE NO ACTION,
     CONSTRAINT FK_pt_supplier FOREIGN KEY (supplier_id) REFERENCES dbo.suppliers(id) ON DELETE NO ACTION,
     CONSTRAINT FK_pt_invoice FOREIGN KEY (invoice_id) REFERENCES dbo.sales_invoices(id) ON DELETE NO ACTION,
@@ -334,12 +342,24 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_stocks_product' AND 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_purchases_supplier' AND object_id = OBJECT_ID(N'dbo.purchase_receipts'))
   CREATE INDEX idx_purchases_supplier ON dbo.purchase_receipts(supplier_id);
 
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_purchases_created_at' AND object_id = OBJECT_ID(N'dbo.purchase_receipts'))
+  CREATE INDEX idx_purchases_created_at ON dbo.purchase_receipts(created_at);
+
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_sales_customer' AND object_id = OBJECT_ID(N'dbo.sales_invoices'))
   CREATE INDEX idx_sales_customer ON dbo.sales_invoices(customer_id);
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_sales_created_at' AND object_id = OBJECT_ID(N'dbo.sales_invoices'))
+  CREATE INDEX idx_sales_created_at ON dbo.sales_invoices(created_at);
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_ledger_wh_prod' AND object_id = OBJECT_ID(N'dbo.inventory_ledger'))
   CREATE INDEX idx_ledger_wh_prod ON dbo.inventory_ledger(warehouse_id, product_id);
 
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_ledger_created_at' AND object_id = OBJECT_ID(N'dbo.inventory_ledger'))
+  CREATE INDEX idx_ledger_created_at ON dbo.inventory_ledger(created_at);
+
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_payments_created_at' AND object_id = OBJECT_ID(N'dbo.payment_transactions'))
   CREATE INDEX idx_payments_created_at ON dbo.payment_transactions(created_at);
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'uq_pt_external_ref' AND object_id = OBJECT_ID(N'dbo.payment_transactions'))
+  CREATE UNIQUE INDEX uq_pt_external_ref ON dbo.payment_transactions(external_ref) WHERE external_ref IS NOT NULL;
 

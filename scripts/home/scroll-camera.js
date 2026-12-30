@@ -65,6 +65,19 @@ export function getStageScrollMax() {
 window.getStageScrollMax = getStageScrollMax;
 
 const tbLogoEl = document.getElementById('tbLogo');
+let _logoCenter = { x: 60, y: 40 };
+let _logoMeasuredTopbar = false;
+function refreshLogoCenter() {
+  if (!tbLogoEl) return;
+  const lr = tbLogoEl.getBoundingClientRect();
+  if (lr.width > 0 && lr.height > 0) {
+    _logoCenter = { x: lr.left + 23, y: lr.top + lr.height / 2 };
+  }
+}
+let _lastSlideY = NaN;
+let _lastSlideRet = null;
+let _lastViewportHidden = false;
+
 function outroTweenTo(targetY, dur) {
   const startY = window.scrollY;
   const t0 = performance.now();
@@ -82,6 +95,11 @@ function outroTweenTo(targetY, dur) {
 }
 
 export function updateStageVerticalSlide(scrollYPos) {
+  if (Math.abs(scrollYPos - _lastSlideY) < 0.25) {
+    return _lastSlideRet;
+  }
+  _lastSlideY = scrollYPos;
+
   const stageMax = getStageScrollMax();
   const vh = window.innerHeight || 900;
   const vw = window.innerWidth || 1440;
@@ -89,37 +107,69 @@ export function updateStageVerticalSlide(scrollYPos) {
   const o = overflowY / vh;
   const vp = stageSlideLayers[0];
   const k = Math.max(0, Math.min(1, (o - 0.52) / 0.38));
+  const hideStage = k >= 0.995;
+  const topbarOn = o > 0.54;
+  if (topbarOn && !_logoMeasuredTopbar) {
+    _logoMeasuredTopbar = true;
+    refreshLogoCenter();
+  } else if (!topbarOn) {
+    _logoMeasuredTopbar = false;
+  }
+
   if (vp) {
-    if (k > 0) {
-      const e = k * k * (3 - 2 * k);
-      let lx = 60, ly = 40;
-      if (tbLogoEl) { const lr = tbLogoEl.getBoundingClientRect(); lx = lr.left + 23; ly = lr.top + lr.height / 2; }
-      const sc = Math.max(0.02, 1 - 0.98 * e);
-      vp.style.transformOrigin = '50% 50%';
-      vp.style.transform = `translate3d(${((lx - vw / 2) * e).toFixed(1)}px, ${((ly - vh / 2) * e).toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-      vp.style.opacity = Math.max(0, 1 - Math.pow(e, 1.35)).toFixed(3);
+    if (hideStage) {
+      if (!_lastViewportHidden) {
+        _lastViewportHidden = true;
+        vp.style.visibility = 'hidden';
+        vp.style.opacity = '0';
+      }
     } else {
-      vp.style.transform = '';
-      vp.style.opacity = '';
+      if (_lastViewportHidden) {
+        _lastViewportHidden = false;
+        vp.style.visibility = '';
+      }
+      if (k > 0) {
+        const e = k * k * (3 - 2 * k);
+        const lx = _logoCenter.x;
+        const ly = _logoCenter.y;
+        const sc = Math.max(0.02, 1 - 0.98 * e);
+        vp.style.transformOrigin = '50% 50%';
+        vp.style.transform = `translate3d(${((lx - vw / 2) * e).toFixed(1)}px, ${((ly - vh / 2) * e).toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+        vp.style.opacity = Math.max(0, 1 - Math.pow(e, 1.35)).toFixed(3);
+      } else {
+        vp.style.transform = '';
+        vp.style.opacity = '';
+      }
     }
   }
-  if (stageSlideLayers[1]) stageSlideLayers[1].style.opacity = k > 0 ? Math.max(0, 1 - k).toFixed(3) : '';
+  if (stageSlideLayers[1]) {
+    stageSlideLayers[1].style.visibility = hideStage ? 'hidden' : '';
+    stageSlideLayers[1].style.opacity = k > 0 ? Math.max(0, 1 - k).toFixed(3) : '';
+  }
   document.body.classList.toggle('below-3d-active', overflowY > 2);
   document.body.classList.toggle('case-flying', k > 0 && k < 0.99);
-  document.body.classList.toggle('topbar-on', o > 0.54);
+  document.body.classList.toggle('topbar-on', topbarOn);
   document.body.classList.toggle('logo-catch', o > 0.86 && o < 1.25);
   homeState.outroShrinkDeskAlpha = k > 0 ? Math.max(0, 1 - k / 0.22) : 1.0;
   if (o <= 0.90) homeState.force3DRedraw = true;
   if (typeof scrollScrubUpdater === 'function') scrollScrubUpdater();
   if (overflowY > 0) {
     const a = Math.max(0, Math.min(1, o / 0.50));
-    return 1 - a * a * (3 - 2 * a);
+    _lastSlideRet = 1 - a * a * (3 - 2 * a);
+    return _lastSlideRet;
   }
+  _lastSlideRet = null;
   return null;
 }
 window.updateStageVerticalSlide = updateStageVerticalSlide;
 
 export function initScrollCameraListeners() {
+  window.addEventListener('resize', () => {
+    _lastSlideY = NaN;
+    _lastScrimMaskKey = '';
+    if (document.body.classList.contains('topbar-on')) refreshLogoCenter();
+  }, { passive: true });
+
   window.addEventListener('scroll', () => {
     const foldP = updateStageVerticalSlide(window.scrollY);
     if (foldP !== null) {
@@ -128,7 +178,10 @@ export function initScrollCameraListeners() {
       homeState.scrollProgress = foldP;
       homeState.currentStopIdx = SCROLL_STOPS.length - 1;
       if (homeState.focusedGroupId) window.closeDrawer();
-      homeState.force3DRedraw = true;
+      const vpLayer = stageSlideLayers[0];
+      if (vpLayer && vpLayer.style.visibility !== 'hidden') {
+        homeState.force3DRedraw = true;
+      }
       return;
     }
     if (performance.now() < homeState.ignoreNativeScrollUntil) return;
@@ -148,11 +201,12 @@ export function initScrollCameraListeners() {
       window.closeDrawer();
     }
     mark3DActive();
-  });
+  }, { passive: true });
 
   window.addEventListener('wheel', (e) => {
-    if (e.target.closest('.product-drawer, .sec3-options-tray, .sec3-slot-list')) return;
     const stageMax = getStageScrollMax();
+    if (window.scrollY > stageMax + window.innerHeight * 1.25) return;
+    if (e.target.closest('.product-drawer, .sec3-options-tray, .sec3-slot-list, #skySearchOverlay, #skyHcPanel')) return;
     {
       const vhh = window.innerHeight;
       const outro = [stageMax, stageMax + vhh * 0.50, stageMax + vhh * 1.15];
@@ -504,10 +558,10 @@ function pointToConvexHullDist(px, py, hull) {
 function updateCaseScrimMask(scrimEl, vw, vh) {
   if (!scrimEl || vw <= 0 || vh <= 0) return;
   const maskKey = [
-    Math.round(camera.position.x * 160),
-    Math.round(camera.position.y * 160),
-    Math.round(camera.position.z * 160),
-    Math.round(pcRoot.rotation.y * 160),
+    Math.round(camera.position.x * 20),
+    Math.round(camera.position.y * 20),
+    Math.round(camera.position.z * 20),
+    Math.round(pcRoot.rotation.y * 20),
     vw,
     vh
   ].join('|');
@@ -701,7 +755,7 @@ function updateGroupScreenBounds(vw, vh) {
   }
   const scrimEl = document.getElementById('sec1CaseScrim');
   const nearOutroZone = window.scrollY > getStageScrollMax() * 0.92;
-  if (scrimEl && homeState.scrollProgress <= 0.08 && (nearOutroZone || !_lastScrimMaskKey)) {
+  if (scrimEl && homeState.scrollProgress <= 0.08 && nearOutroZone && !_lastScrimMaskKey) {
     updateCaseScrimMask(scrimEl, vw, vh);
   }
 }

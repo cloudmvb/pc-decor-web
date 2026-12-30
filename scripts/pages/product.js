@@ -276,10 +276,10 @@ function initPage() {
   const isDecor = item.c === 'decor';
   const ICONS = window.S25 ? window.S25.ICONS : {};
   const accordions = [
-    { ico: ICONS.clipboard || '', title: 'Thông số kỹ thuật (Key Specs)', body: `<div class="pdp-spec-table">${specRowsHtml}</div>`, open: true },
+    { ico: ICONS.clipboard || '', title: 'Thông số kỹ thuật', body: `<div class="pdp-spec-table">${specRowsHtml}</div>`, open: true },
     {
       ico: ICONS.box || '',
-      title: 'Trong hộp gồm có (Inside the Box)',
+      title: 'Trong hộp gồm có',
       body: isDecor
         ? `<p>01 × ${esc(item.n)} nguyên hộp, phụ kiện đế trưng bày / dây cấp nguồn (nếu có theo mẫu) và tem bảo hành điện tử SKYCRUMB Studio.</p>`
         : `<p>01 × ${esc(item.n)} nguyên seal NSX, tem bảo hành điện tử SKYCRUMB Studio, bộ phụ kiện &amp; ốc gắn tiêu chuẩn theo hãng, hướng dẫn kích hoạt Care+.</p>`,

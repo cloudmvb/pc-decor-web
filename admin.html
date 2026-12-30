@@ -3,26 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SKYCRUMB Enterprise ERP &amp; WMS — Hệ thống Quản trị Đa Kho</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%230284c7'/%3E%3Ctext x='16' y='21' font-family='sans-serif' font-size='11' font-weight='800' fill='white' text-anchor='middle'%3ESKY%3C/text%3E%3C/svg%3E" />
+  <title>SKYCRUMB Studio — Hệ thống Quản trị</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/skycrumb-favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles/admin.css" />
 </head>
 <body>
-  <!-- TOP BAR (MODELED AFTER BINH-STORE ADMIN TOPBAR) -->
+  <!-- TOP BAR -->
   <header class="admin-topbar">
     <div class="admin-topbar-left">
       <div class="admin-brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-9 5-9-5V8l9-5 9 5Z"/><path d="m3.27 6.96 8.73 4.88 8.73-4.88"/><path d="M12 22.08V12"/></svg>
+        <svg class="sky-logo-svg" viewBox="0 0 36 36" fill="none"><rect x="1" y="1" width="34" height="34" rx="10" fill="#071a33"/><path d="M11 2.2H25C30.4 2.2 33.8 5.6 33.8 11V21C28.5 17.5 21.5 11.2 11 2.2Z" fill="#0369a1" opacity="0.52"/><rect x="1.6" y="1.6" width="32.8" height="32.8" rx="9.4" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.1"/><path d="M23.5 11.5C23.5 9.3 21.6 7.5 19.2 7.5C17.3 7.5 15.7 8.6 15.1 10.2C14.6 10 14 9.9 13.4 9.9C10.9 9.9 9 11.8 9 14.2C9 16.5 10.8 18.2 13.4 18.4L22.2 19C24.9 19.2 27 21.1 27 23.6C27 26.2 24.8 28.2 21.9 28.2H12.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 28.2H9.2M23.5 11.5H26.8" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/><circle cx="27.5" cy="11.5" r="2" fill="#38bdf8"/><circle cx="8.5" cy="28.2" r="2" fill="#38bdf8"/><circle class="sky-circuit-core" cx="18.2" cy="18.7" r="2.1" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.2"/></svg>
       </div>
       <div>
         <div class="admin-topbar-title">
-          <span>SKYCRUMB ENTERPRISE ERP &amp; WMS</span>
-          <span class="admin-db-pill" id="erpDbEngineBadge">SQLITE / SQL SERVER</span>
+          <span>SKYCRUMB STUDIO — QUẢN TRỊ HỆ THỐNG</span>
         </div>
-        <div class="admin-topbar-sub">Quản lý Đa Kho Toàn Quốc (5 Hubs) • Mua hàng ROP • Bán hàng POS/B2B/Web3D • Công nợ &amp; Phân quyền RBAC</div>
+        <div class="admin-topbar-sub">Quản lý Bán hàng, Kho vận, Nhập hàng, Thu chi và Báo cáo</div>
       </div>
     </div>
 
@@ -43,8 +42,8 @@
   </header>
 
   <main class="admin-container">
-    <!-- HORIZONTAL MODULE TABS (PRUNED AUTOMATICALLY BY RBAC ROLE) -->
-    <nav class="admin-tabs-nav" id="erpTabsNav" role="tablist" aria-label="Phân hệ Quản trị ERP">
+    <!-- HORIZONTAL MODULE TABS -->
+    <nav class="admin-tabs-nav" id="erpTabsNav" role="tablist" aria-label="Phân hệ Quản trị">
       <button type="button" class="admin-tab-btn active" role="tab" data-tab="analytics" data-perms="">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
         <span>Tổng quan &amp; Báo cáo</span>
@@ -61,13 +60,17 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4"/></svg>
         <span>Mua hàng</span>
       </button>
+      <button type="button" class="admin-tab-btn" role="tab" data-tab="pos" data-perms="SALES">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M6 20h12"/><path d="M9 12h6"/><path d="M12 9v6"/></svg>
+        <span>Bán tại quầy (POS)</span>
+      </button>
       <button type="button" class="admin-tab-btn" role="tab" data-tab="sales" data-perms="SALES">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>
         <span>Bán hàng</span>
       </button>
       <button type="button" class="admin-tab-btn" role="tab" data-tab="orders" data-perms="SALES,INVENTORY">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
-        <span>Đơn đa kênh</span>
+        <span>Đơn hàng</span>
       </button>
       <button type="button" class="admin-tab-btn" role="tab" data-tab="inventory" data-perms="INVENTORY,INVENTORY_VIEW">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><rect width="12" height="12" x="6" y="10"/></svg>
@@ -79,11 +82,11 @@
       </button>
       <button type="button" class="admin-tab-btn" role="tab" data-tab="partners" data-perms="CUSTOMERS,SUPPLIERS,SALES,PURCHASES">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <span>Khách &amp; NCC</span>
+        <span>Khách hàng &amp; Đối tác</span>
       </button>
       <button type="button" class="admin-tab-btn" role="tab" data-tab="users" data-perms="USERS">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-        <span>Nhân sự &amp; RBAC</span>
+        <span>Nhân sự &amp; Phân quyền</span>
       </button>
     </nav>
 
@@ -92,6 +95,7 @@
     <section id="tab-products" class="admin-tab-panel"></section>
     <section id="tab-categories" class="admin-tab-panel"></section>
     <section id="tab-purchases" class="admin-tab-panel"></section>
+    <section id="tab-pos" class="admin-tab-panel"></section>
     <section id="tab-sales" class="admin-tab-panel"></section>
     <section id="tab-orders" class="admin-tab-panel"></section>
     <section id="tab-inventory" class="admin-tab-panel"></section>
@@ -104,7 +108,7 @@
   <div class="admin-modal-overlay" id="adminDetailModal" role="dialog" aria-modal="true">
     <div class="admin-modal-box">
       <div class="admin-modal-head">
-        <strong id="adminDetailTitle" style="font-size:0.95rem;">Chi tiết chứng từ</strong>
+        <strong id="adminDetailTitle" class="admin-modal-title">Chi tiết chứng từ</strong>
         <button type="button" class="erp-btn sm erp-btn-outline" id="adminDetailCloseBtn">Đóng</button>
       </div>
       <div class="admin-modal-body" id="adminDetailBody"></div>
@@ -117,12 +121,29 @@
 
   <!-- SHARED DEBT PAYMENT MODAL -->
   <div class="admin-modal-overlay" id="adminPaymentModal" role="dialog" aria-modal="true">
-    <div class="admin-modal-box" style="max-width:480px;">
+    <div class="admin-modal-box is-compact">
       <div class="admin-modal-head">
-        <strong id="adminPayTitle" style="font-size:0.95rem;">Thanh toán Công nợ</strong>
+        <strong id="adminPayTitle" class="admin-modal-title">Thanh toán Công nợ</strong>
         <button type="button" class="erp-btn sm erp-btn-outline" id="adminPayCloseBtn">Đóng</button>
       </div>
       <div class="admin-modal-body" id="adminPayBody"></div>
+    </div>
+  </div>
+
+  <div class="admin-modal-overlay" id="adminConfirmModal" role="dialog" aria-modal="true" aria-labelledby="adminConfirmTitle">
+    <div class="admin-modal-box erp-confirm-box">
+      <div class="admin-modal-head">
+        <strong id="adminConfirmTitle" class="admin-modal-title">Xác nhận thao tác</strong>
+        <button type="button" class="erp-btn sm erp-btn-outline" id="adminConfirmClose">Đóng</button>
+      </div>
+      <div class="admin-modal-body">
+        <p id="adminConfirmMessage" class="erp-confirm-msg"></p>
+        <p id="adminConfirmDetail" class="erp-confirm-detail"></p>
+        <div class="erp-confirm-actions">
+          <button type="button" class="erp-btn erp-btn-outline" id="adminConfirmCancel">Hủy bỏ</button>
+          <button type="button" class="erp-btn erp-btn-primary" id="adminConfirmOk">Xác nhận</button>
+        </div>
+      </div>
     </div>
   </div>
 

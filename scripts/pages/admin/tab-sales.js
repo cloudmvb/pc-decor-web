@@ -11,8 +11,19 @@ import {
   openDetailModal,
   openPaymentModal,
   paymentBadge,
-  fulfillmentBadge
+  fulfillmentBadge,
+  attachMoneyInput,
+  getMoneyInputValue,
+  setMoneyInputValue,
+  validateVndAmount,
+  disableNumberWheelScroll,
+  withButtonLoading,
+  bindEnterSearch,
+  clearFormFieldErrors,
+  markFieldInvalid,
+  downloadXlsxWorkbook
 } from './api.js';
+import { buildSalesExcelSpec } from './analytics/excel-reports.js';
 
 let salesInit = false;
 let ordersInit = false;
@@ -61,9 +72,9 @@ export async function renderSalesTab() {
     host.innerHTML = `
       <div class="admin-card">
         <div class="admin-card-head">
-          <h2 class="admin-card-title">Lập Hóa Đơn Bán Hàng (POS / B2B / Web 3D • Chặn Xuất Âm Kho 3 Lớp)</h2>
+          <h2 class="admin-card-title">Lập Hóa Đơn Bán Hàng</h2>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <button type="button" class="erp-btn sm erp-btn-navy" id="saleSmartRouteBtn">Gợi ý Kho xuất tối ưu theo Khu vực</button>
+            <button type="button" class="erp-btn sm erp-btn-navy" id="saleSmartRouteBtn">Gợi ý kho xuất gần nhất</button>
           </div>
         </div>
         <div id="saleFormBanner" class="erp-alert-banner"></div>
@@ -81,9 +92,9 @@ export async function renderSalesTab() {
             <div class="admin-field">
               <label>Kênh bán hàng</label>
               <select id="saleChannelSel" class="admin-select">
-                <option value="POS">POS (Tại Showroom)</option>
-                <option value="B2B">B2B (Dự án / Doanh nghiệp)</option>
-                <option value="WEB3D">WEB3D (Đơn Online 3D)</option>
+                <option value="POS">Bán tại Showroom</option>
+                <option value="B2B">Khách Doanh nghiệp</option>
+                <option value="WEB3D">Cửa hàng Trực tuyến</option>
               </select>
             </div>
             <div class="admin-field">
@@ -92,7 +103,7 @@ export async function renderSalesTab() {
                 <option value="BANK_TRANSFER">Chuyển khoản QR / Ngân hàng</option>
                 <option value="CASH">Tiền mặt</option>
                 <option value="CARD">Thẻ / VNPAY / Trả góp</option>
-                <option value="DEBT">Ghi công nợ B2B</option>
+                <option value="DEBT">Ghi công nợ</option>
               </select>
             </div>
             <div class="admin-field">
@@ -105,18 +116,18 @@ export async function renderSalesTab() {
             </div>
             <div class="admin-field">
               <label>Phí vận chuyển / Bảo hiểm (VNĐ)</label>
-              <input type="number" id="saleShipFee" class="admin-input" min="0" step="1" value="0" />
+              <input type="text" inputmode="numeric" id="saleShipFee" class="admin-input" value="0" />
             </div>
             <div class="admin-field">
               <label>Số tiền khách trả ngay (VNĐ)</label>
-              <input type="number" id="salePaidAmt" class="admin-input" min="0" step="1" placeholder="Để trống = thu đủ 100%" />
+              <input type="text" inputmode="numeric" id="salePaidAmt" class="admin-input" placeholder="Để trống = thu đủ 100%" />
             </div>
             <div class="admin-field">
               <label>Trạng thái giao vận</label>
               <select id="saleFulfillSel" class="admin-select">
-                <option value="COMPLETED">Giao ngay tại quầy (COMPLETED)</option>
-                <option value="PROCESSING">Chờ lắp ráp / Stress-Test (PROCESSING)</option>
-                <option value="DELIVERED">Đang giao vận chuyển (DELIVERED)</option>
+                <option value="COMPLETED">Giao ngay tại quầy</option>
+                <option value="PROCESSING">Chờ lắp ráp &amp; kiểm tra</option>
+                <option value="DELIVERED">Đang giao vận chuyển</option>
               </select>
             </div>
             <div class="admin-field span-3">
@@ -163,11 +174,11 @@ export async function renderSalesTab() {
           <h2 class="admin-card-title">Lịch sử Hóa Đơn Bán Hàng &amp; Thu Công Nợ</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <input type="text" id="saleSearchQ" class="admin-input" style="width:200px;" placeholder="Tìm mã HĐ, khách, SĐT..." />
-            <select id="saleFilterChannel" class="admin-select" style="width:130px;">
+            <select id="saleFilterChannel" class="admin-select" style="width:165px;">
               <option value="">Tất cả kênh</option>
-              <option value="POS">POS</option>
-              <option value="B2B">B2B</option>
-              <option value="WEB3D">WEB3D</option>
+              <option value="POS">Showroom</option>
+              <option value="B2B">Doanh nghiệp</option>
+              <option value="WEB3D">Trực tuyến</option>
             </select>
             <select id="saleFilterPay" class="admin-select" style="width:155px;">
               <option value="">Tất cả TT thanh toán</option>
@@ -176,6 +187,7 @@ export async function renderSalesTab() {
               <option value="UNPAID">Chưa thanh toán</option>
             </select>
             <button type="button" class="erp-btn erp-btn-navy" id="saleSearchBtn">Lọc</button>
+            <button type="button" class="erp-btn erp-btn-outline" id="saleExportXlsxBtn">Xuất Excel (.xlsx)</button>
           </div>
         </div>
         <div class="admin-table-wrap">
@@ -188,7 +200,7 @@ export async function renderSalesTab() {
                 <th>Kho xuất / Kênh</th>
                 <th class="num">SL</th>
                 <th class="num">Tổng tiền</th>
-                <th class="num">Còn nợ (AR)</th>
+                <th class="num">Còn nợ</th>
                 <th>TT / Giao vận</th>
                 <th style="text-align:right;">Thao tác</th>
               </tr>
@@ -199,20 +211,38 @@ export async function renderSalesTab() {
       </div>
     `;
 
+    disableNumberWheelScroll(host);
+    attachMoneyInput(document.getElementById('saleShipFee'), {
+      min: 0,
+      showWords: true,
+      quickChips: [
+        { label: '0đ', value: 0 },
+        { label: '30k', value: 30000 },
+        { label: '50k', value: 50000 },
+        { label: '100k', value: 100000 }
+      ],
+      onValueChange: updateSaleTotals
+    });
+    attachMoneyInput(document.getElementById('salePaidAmt'), {
+      allowEmpty: true,
+      emptyHint: 'Để trống = thu đủ 100%',
+      min: 0,
+      showWords: true,
+      onValueChange: updateSaleTotals
+    });
     document.getElementById('saleCustSel').onchange = () => {
       updateCustomerHintAndPrices();
       renderSaleLines();
     };
     document.getElementById('saleWhSel').onchange = () => renderSaleLines();
     document.getElementById('saleVat').onchange = updateSaleTotals;
-    document.getElementById('saleShipFee').oninput = updateSaleTotals;
-    document.getElementById('salePaidAmt').oninput = updateSaleTotals;
     document.getElementById('salePayMethod').onchange = (e) => {
       if (e.target.value === 'DEBT') {
-        document.getElementById('salePaidAmt').value = '0';
+        setMoneyInputValue(document.getElementById('salePaidAmt'), 0);
         updateSaleTotals();
       }
     };
+    bindEnterSearch(document.getElementById('saleSearchQ'), loadSalesTable);
     document.getElementById('saleAddLineBtn').onclick = () => {
       const cust = getCustomerById(document.getElementById('saleCustSel').value);
       saleLines.push(makeSaleLine(null, cust));
@@ -222,6 +252,18 @@ export async function renderSalesTab() {
     document.getElementById('saleForm').onsubmit = handleSubmitSale;
     document.getElementById('saleResetBtn').onclick = resetSaleForm;
     document.getElementById('saleSearchBtn').onclick = loadSalesTable;
+    document.getElementById('saleExportXlsxBtn').onclick = () => {
+      if (!salesList.length) {
+        showToast('Chưa có hóa đơn bán nào trong danh sách để xuất Excel.', 'err');
+        return;
+      }
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadXlsxWorkbook(
+        `skycrumb_hoa_don_ban_hang_${stamp}.xlsx`,
+        buildSalesExcelSpec(salesList, { creator: ERP.user?.full_name || 'Quản trị hệ thống' })
+      );
+      showToast(`Đã xuất ${salesList.length} hóa đơn bán ra Excel (.xlsx).`, 'ok');
+    };
   }
 
   populateSaleSelects();
@@ -278,13 +320,69 @@ async function runSmartWarehouseRouting() {
       document.getElementById('saleWhSel').value = String(res.recommended.id);
       renderSaleLines();
       const note = res.canFulfillAll
-        ? `Smart Routing chọn ${res.recommended.code} — ${res.recommended.name} (khớp khu vực ${region} & đủ 100% tồn kho khả dụng).`
+        ? `Hệ thống gợi ý kho ${res.recommended.code} — ${res.recommended.name} (cùng khu vực ${region} và đủ tồn kho khả dụng).`
         : `Đề xuất ${res.recommended.code} — ${res.recommended.name}, nhưng có mặt hàng chưa đủ tồn để xuất toàn bộ.`;
       setBanner('saleFormBanner', res.canFulfillAll ? 'ok' : 'err', note);
       showToast(note, res.canFulfillAll ? 'ok' : 'info');
     }
   } catch (err) {
     setBanner('saleFormBanner', 'err', err.message);
+  }
+}
+
+function computeSaleLineCheck(row) {
+  const prod = ERP.productsCache.find((x) => Number(x.id) === Number(row.product_id));
+  const qty = Math.max(1, Number(row.qty || 1));
+  const unitPrice = Number(row.unit_price || 0);
+  const discPct = Math.min(100, Math.max(0, Number(row.discount_pct || 0)));
+  const gross = qty * unitPrice;
+  const lineTotal = gross - Math.round((gross * discPct) / 100);
+  const cost = Number(prod?.cost_price || 0);
+  const lineCost = qty * cost;
+  const profit = lineTotal - lineCost;
+  const isLoss = lineTotal < lineCost;
+  return { prod, lineTotal, cost, lineCost, profit, isLoss };
+}
+
+function formatSaleLineHintHtml(chk) {
+  if (!chk.prod) return { cls: '', html: '' };
+  if (chk.isLoss) {
+    return {
+      cls: 'is-loss',
+      html: `⚠ BÁN LỖ -${vnd(Math.abs(chk.profit))} (Vốn: ${vnd(chk.cost)}/đv)`
+    };
+  }
+  if (chk.profit === 0) {
+    return {
+      cls: 'is-warn',
+      html: `Hòa vốn • Vốn: ${vnd(chk.cost)}/đv`
+    };
+  }
+  return {
+    cls: 'is-ok',
+    html: `Vốn: ${vnd(chk.cost)} • Lãi +${vnd(chk.profit)}`
+  };
+}
+
+function updateSaleLineRowFeedback(idx) {
+  const tbody = document.getElementById('saleLinesBody');
+  const row = saleLines[idx];
+  const tr = tbody?.children[idx];
+  if (!row || !tr) return;
+  const whId = Number(document.getElementById('saleWhSel')?.value || 1);
+  const chk = computeSaleLineCheck(row);
+  const avail = getWhAvail(chk.prod, whId);
+  const over = Number(row.qty || 0) > avail;
+  const hint = formatSaleLineHintHtml(chk);
+
+  tr.style.background = (over || chk.isLoss) ? '#fff1f2' : '';
+  tr.children[6].textContent = vnd(chk.lineTotal);
+  const priceInp = tr.querySelector(`[data-sline-price="${idx}"]`);
+  const hintEl = tr.querySelector(`[data-sline-hint="${idx}"]`);
+  if (priceInp) priceInp.classList.toggle('is-invalid', Boolean(chk.isLoss));
+  if (hintEl) {
+    hintEl.className = `erp-line-price-hint ${hint.cls}`;
+    hintEl.innerHTML = hint.html;
   }
 }
 
@@ -298,20 +396,22 @@ function renderSaleLines() {
     .join('');
 
   tbody.innerHTML = saleLines.map((row, idx) => {
-    const prod = ERP.productsCache.find((x) => x.id === Number(row.product_id));
-    const avail = getWhAvail(prod, whId);
+    const chk = computeSaleLineCheck(row);
+    const avail = getWhAvail(chk.prod, whId);
     const over = Number(row.qty || 0) > avail;
-    const gross = Number(row.qty || 0) * Number(row.unit_price || 0);
-    const lineTotal = gross - Math.round(gross * Number(row.discount_pct || 0) / 100);
+    const hint = formatSaleLineHintHtml(chk);
     return `
-      <tr style="${over ? 'background:#fff1f2;' : ''}">
+      <tr style="${(over || chk.isLoss) ? 'background:#fff1f2;' : ''}">
         <td><select class="admin-select" data-sline-prod="${idx}">${prodOpts}</select></td>
         <td class="num"><span class="erp-badge ${over ? 'danger' : avail > 0 ? 'ok' : 'warn'}">${num(avail)}</span></td>
         <td><input type="number" class="admin-input" min="1" max="100000" value="${row.qty}" data-sline-qty="${idx}" style="${over ? 'border-color:#be123c;' : ''}" /></td>
-        <td><input type="number" class="admin-input" min="0" step="1" value="${row.unit_price}" data-sline-price="${idx}" /></td>
+        <td>
+          <input type="text" inputmode="numeric" class="admin-input${chk.isLoss ? ' is-invalid' : ''}" value="${row.unit_price}" data-sline-price="${idx}" />
+          <div class="erp-line-price-hint ${hint.cls}" data-sline-hint="${idx}">${hint.html}</div>
+        </td>
         <td><input type="number" class="admin-input" min="0" max="100" step="0.5" value="${row.discount_pct}" data-sline-disc="${idx}" /></td>
         <td><input type="text" class="admin-input" placeholder="SN-..." value="${esc(row.serial_numbers)}" data-sline-sn="${idx}" /></td>
-        <td class="num" style="font-weight:800;">${vnd(lineTotal)}</td>
+        <td class="num" style="font-weight:800;">${vnd(chk.lineTotal)}</td>
         <td><button type="button" class="erp-btn sm erp-btn-danger" data-sline-del="${idx}">&times;</button></td>
       </tr>`;
   }).join('');
@@ -331,23 +431,20 @@ function renderSaleLines() {
       row.qty = Math.max(1, Number(e.target.value || 1));
       renderSaleLines();
     };
-    tbody.querySelector(`[data-sline-price="${idx}"]`).oninput = (e) => {
-      row.unit_price = Math.max(0, Number(e.target.value || 0));
-      updateSaleTotals();
-      const tr = tbody.children[idx];
-      if (tr) {
-        const g = row.qty * row.unit_price;
-        tr.children[6].textContent = vnd(g - Math.round(g * row.discount_pct / 100));
+    const priceInput = tbody.querySelector(`[data-sline-price="${idx}"]`);
+    attachMoneyInput(priceInput, {
+      min: 0,
+      showWords: false,
+      onValueChange: (val) => {
+        row.unit_price = Math.max(0, Number(val || 0));
+        updateSaleTotals();
+        updateSaleLineRowFeedback(idx);
       }
-    };
+    });
     tbody.querySelector(`[data-sline-disc="${idx}"]`).oninput = (e) => {
       row.discount_pct = Math.min(100, Math.max(0, Number(e.target.value || 0)));
       updateSaleTotals();
-      const tr = tbody.children[idx];
-      if (tr) {
-        const g = row.qty * row.unit_price;
-        tr.children[6].textContent = vnd(g - Math.round(g * row.discount_pct / 100));
-      }
+      updateSaleLineRowFeedback(idx);
     };
     tbody.querySelector(`[data-sline-sn="${idx}"]`).oninput = (e) => { row.serial_numbers = e.target.value.trim(); };
     tbody.querySelector(`[data-sline-del="${idx}"]`).onclick = () => {
@@ -357,27 +454,35 @@ function renderSaleLines() {
     };
   });
 
+  disableNumberWheelScroll(tbody);
   updateSaleTotals();
 }
 
 function calcSaleTotals() {
   const subtotal = saleLines.reduce((s, l) => s + Number(l.qty || 0) * Number(l.unit_price || 0), 0);
   const discount = saleLines.reduce((s, l) => s + Math.round(Number(l.qty || 0) * Number(l.unit_price || 0) * Number(l.discount_pct || 0) / 100), 0);
+  const totalCogs = saleLines.reduce((s, l) => s + computeSaleLineCheck(l).lineCost, 0);
+  const netGoods = Math.max(0, subtotal - discount);
+  const estProfit = netGoods - totalCogs;
   const vatRate = Number(document.getElementById('saleVat')?.value || 0);
   const vat = Math.round((subtotal - discount) * vatRate / 100);
-  const ship = Math.max(0, Number(document.getElementById('saleShipFee')?.value || 0));
+  const ship = Math.max(0, getMoneyInputValue(document.getElementById('saleShipFee'), 0));
   const total = subtotal - discount + vat + ship;
-  const rawPaid = document.getElementById('salePaidAmt')?.value;
-  const paid = rawPaid === '' || rawPaid === undefined ? total : Math.min(total, Math.max(0, Number(rawPaid)));
+  const rawPaidVal = getMoneyInputValue(document.getElementById('salePaidAmt'), null);
+  const paid = rawPaidVal === null ? total : Math.min(total, Math.max(0, rawPaidVal));
   const debt = Math.max(0, total - paid);
-  return { subtotal, discount, vat, ship, total, paid, debt };
+  return { subtotal, discount, totalCogs, estProfit, vat, ship, total, paid, debt };
 }
 
 function updateSaleTotals() {
   const t = calcSaleTotals();
+  const profitText = t.estProfit < 0
+    ? `<span style="color:#be123c;">BÁN LỖ -${vnd(Math.abs(t.estProfit))} (Chặn xuất)</span>`
+    : `<span style="color:#047857;">+${vnd(t.estProfit)}</span>`;
   document.getElementById('saleTotalsPanel').innerHTML = `
     <div class="erp-total-cell"><small>Tạm tính</small><strong>${vnd(t.subtotal)}</strong></div>
     <div class="erp-total-cell"><small>CK / VAT / Ship</small><strong>-${vnd(t.discount)} / +${vnd(t.vat + t.ship)}</strong></div>
+    <div class="erp-total-cell"><small>Lợi nhuận gộp dự kiến (Vốn: ${vnd(t.totalCogs)})</small><strong>${profitText}</strong></div>
     <div class="erp-total-cell highlight"><small>Tổng hóa đơn bán</small><strong>${vnd(t.total)}</strong></div>
     <div class="erp-total-cell"><small>Thu ngay / Công nợ phải thu</small><strong>${vnd(t.paid)} / <span style="color:${t.debt > 0 ? '#be123c' : '#047857'};">${vnd(t.debt)}</span></strong></div>
   `;
@@ -385,6 +490,9 @@ function updateSaleTotals() {
 
 function resetSaleForm() {
   document.getElementById('saleForm').reset();
+  clearFormFieldErrors(document.getElementById('saleForm'));
+  setMoneyInputValue(document.getElementById('saleShipFee'), 0);
+  setMoneyInputValue(document.getElementById('salePaidAmt'), '');
   const cust = getCustomerById(document.getElementById('saleCustSel').value);
   saleLines = [makeSaleLine(ERP.productsCache[0], cust)];
   setBanner('saleFormBanner', '', '');
@@ -394,44 +502,69 @@ function resetSaleForm() {
 async function handleSubmitSale(e) {
   e.preventDefault();
   setBanner('saleFormBanner', '', '');
+  clearFormFieldErrors(document.getElementById('saleForm'));
+
+  for (let i = 0; i < saleLines.length; i++) {
+    const chk = computeSaleLineCheck(saleLines[i]);
+    if (chk.isLoss) {
+      const msg = `Không cho phép bán lỗ ở dòng #${i + 1} ([${chk.prod?.sku || 'SP'}] ${chk.prod?.name || ''}): thành tiền sau chiết khấu (${vnd(chk.lineTotal)}) thấp hơn giá vốn (${vnd(chk.lineCost)}) — lỗ ${vnd(Math.abs(chk.profit))}.`;
+      markFieldInvalid(document.querySelector(`[data-sline-price="${i}"]`));
+      setBanner('saleFormBanner', 'err', msg);
+      return;
+    }
+  }
+
   const t = calcSaleTotals();
-  const rawPaid = document.getElementById('salePaidAmt').value;
-  if (rawPaid !== '' && Number(rawPaid) > t.total) {
-    setBanner('saleFormBanner', 'err', 'Số tiền khách thanh toán không được lớn hơn tổng hóa đơn.');
+  if (t.estProfit < 0) {
+    setBanner('saleFormBanner', 'err', `Tổng tiền hàng (${vnd(t.subtotal - t.discount)}) đang thấp hơn tổng giá vốn (${vnd(t.totalCogs)}). Không thể xuất hóa đơn bán lỗ.`);
     return;
+  }
+  const shipCheck = validateVndAmount(document.getElementById('saleShipFee').value || '0', { min: 0, label: 'Phí vận chuyển' });
+  if (!shipCheck.ok) {
+    setBanner('saleFormBanner', 'err', shipCheck.error);
+    return;
+  }
+  const paidRawStr = document.getElementById('salePaidAmt').value.trim();
+  let paidAmount = t.total;
+  if (paidRawStr !== '') {
+    const paidCheck = validateVndAmount(paidRawStr, { min: 0, max: t.total, label: 'Số tiền khách trả ngay' });
+    if (!paidCheck.ok) {
+      setBanner('saleFormBanner', 'err', paidCheck.error);
+      return;
+    }
+    paidAmount = paidCheck.value;
   }
 
   const btn = document.getElementById('saleSubmitBtn');
-  btn.disabled = true;
-  try {
-    const res = await apiFetch('/api/sales', {
-      method: 'POST',
-      body: {
-        customer_id: Number(document.getElementById('saleCustSel').value),
-        warehouse_id: Number(document.getElementById('saleWhSel').value),
-        sales_channel: document.getElementById('saleChannelSel').value,
-        payment_method: document.getElementById('salePayMethod').value,
-        fulfillment_status: document.getElementById('saleFulfillSel').value,
-        vat_rate: Number(document.getElementById('saleVat').value),
-        shipping_fee: Number(document.getElementById('saleShipFee').value || 0),
-        paid_amount: rawPaid === '' ? t.total : Number(rawPaid),
-        note: document.getElementById('saleNote').value.trim(),
-        items: saleLines
-      }
-    });
-    showToast(res.message || 'Đã xuất hóa đơn thành công.', 'ok');
-    resetSaleForm();
-    await Promise.all([refreshProductsCache(), refreshCustomersCache()]);
-    populateSaleSelects();
-    updateCustomerHintAndPrices(false);
-    renderSaleLines();
-    await loadSalesTable();
-  } catch (err) {
-    setBanner('saleFormBanner', 'err', err.message);
-    showToast(err.message, 'err');
-  } finally {
-    btn.disabled = false;
-  }
+  await withButtonLoading(btn, 'Đang xuất hóa đơn...', async () => {
+    try {
+      const res = await apiFetch('/api/sales', {
+        method: 'POST',
+        body: {
+          customer_id: Number(document.getElementById('saleCustSel').value),
+          warehouse_id: Number(document.getElementById('saleWhSel').value),
+          sales_channel: document.getElementById('saleChannelSel').value,
+          payment_method: document.getElementById('salePayMethod').value,
+          fulfillment_status: document.getElementById('saleFulfillSel').value,
+          vat_rate: Number(document.getElementById('saleVat').value),
+          shipping_fee: shipCheck.value,
+          paid_amount: paidAmount,
+          note: document.getElementById('saleNote').value.trim(),
+          items: saleLines
+        }
+      });
+      showToast(res.message || 'Đã xuất hóa đơn thành công.', 'ok');
+      resetSaleForm();
+      await Promise.all([refreshProductsCache(), refreshCustomersCache()]);
+      populateSaleSelects();
+      updateCustomerHintAndPrices(false);
+      renderSaleLines();
+      await loadSalesTable();
+    } catch (err) {
+      setBanner('saleFormBanner', 'err', err.message);
+      showToast(err.message, 'err');
+    }
+  });
 }
 
 async function loadSalesTable() {
@@ -465,7 +598,7 @@ async function loadSalesTable() {
       <td class="num"><b>${num(s.total_qty)}</b></td>
       <td class="num">
         <b>${vnd(s.total_amount)}</b>
-        <div style="font-size:0.7rem;color:#047857;">Lãi: ${vnd(s.est_profit)}</div>
+        <div style="font-size:0.7rem;font-weight:700;color:${Number(s.est_profit) < 0 ? '#be123c' : '#047857'};">${Number(s.est_profit) < 0 ? `Lỗ: -${vnd(Math.abs(s.est_profit))}` : `Lãi: ${vnd(s.est_profit)}`}</div>
       </td>
       <td class="num" style="color:${s.debt_amount > 0 ? '#be123c' : '#047857'};font-weight:800;">${vnd(s.debt_amount)}</td>
       <td>
@@ -568,23 +701,23 @@ export async function renderOrdersTab() {
       <div class="admin-summary-cards" id="ordKpiHost"></div>
       <div class="admin-card">
         <div class="admin-card-head">
-          <h2 class="admin-card-title">Điều phối &amp; Xử lý Đơn hàng Đa kênh (Web 3D Storefront / B2B / POS)</h2>
+          <h2 class="admin-card-title">Quản lý &amp; Xử lý Đơn hàng</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <input type="text" id="ordQ" class="admin-input" style="width:190px;" placeholder="Mã đơn, tên khách, SĐT..." />
-            <select id="ordChannel" class="admin-select" style="width:130px;">
+            <select id="ordChannel" class="admin-select" style="width:155px;">
               <option value="">Tất cả kênh</option>
-              <option value="WEB3D">WEB3D Online</option>
-              <option value="B2B">B2B Dự án</option>
-              <option value="POS">POS Showroom</option>
+              <option value="WEB3D">Đơn hàng Trực tuyến</option>
+              <option value="B2B">Khách Doanh nghiệp</option>
+              <option value="POS">Bán tại Showroom</option>
             </select>
             <select id="ordFulfill" class="admin-select" style="width:165px;">
               <option value="">Tất cả trạng thái</option>
-              <option value="PROCESSING">Đang xử lý / Lab</option>
+              <option value="PROCESSING">Đang xử lý</option>
               <option value="DELIVERED">Đang giao vận</option>
               <option value="COMPLETED">Hoàn tất</option>
             </select>
             <select id="ordWh" class="admin-select" style="width:190px;">
-              <option value="">Tất cả 5 Kho</option>
+              <option value="">Tất cả kho</option>
               ${whOpts}
             </select>
             <button type="button" class="erp-btn erp-btn-navy" id="ordSearchBtn">Lọc đơn</button>
@@ -635,10 +768,10 @@ async function loadOrdersTable() {
   const webCnt = ordersList.filter((o) => o.sales_channel === 'WEB3D').length;
 
   document.getElementById('ordKpiHost').innerHTML = `
-    <div class="sales-stat-card warn"><div class="sales-stat-label">Đang xử lý / Stress-Test</div><div class="sales-stat-value">${procCnt}</div><div class="sales-stat-sub">Chờ kỹ thuật &amp; đóng gói</div></div>
+    <div class="sales-stat-card warn"><div class="sales-stat-label">Đang xử lý</div><div class="sales-stat-value">${procCnt}</div><div class="sales-stat-sub">Chờ kỹ thuật &amp; đóng gói</div></div>
     <div class="sales-stat-card"><div class="sales-stat-label">Đang vận chuyển</div><div class="sales-stat-value">${delCnt}</div><div class="sales-stat-sub">Đã bàn giao vận đơn</div></div>
     <div class="sales-stat-card ok"><div class="sales-stat-label">Đã hoàn tất giao</div><div class="sales-stat-value">${compCnt}</div><div class="sales-stat-sub">Kích hoạt bảo hành 36T</div></div>
-    <div class="sales-stat-card navy"><div class="sales-stat-label">Đơn Storefront Web 3D</div><div class="sales-stat-value">${webCnt}</div><div class="sales-stat-sub">Đồng bộ trực tiếp từ giỏ hàng</div></div>
+    <div class="sales-stat-card navy"><div class="sales-stat-label">Đơn hàng Trực tuyến</div><div class="sales-stat-value">${webCnt}</div><div class="sales-stat-sub">Đồng bộ trực tiếp từ giỏ hàng</div></div>
   `;
 
   const tbody = document.getElementById('ordTableBody');

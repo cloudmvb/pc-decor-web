@@ -283,9 +283,35 @@ window.closeDrawer = () => {
   window.drawerReturnFocus?.focus();
 };
 
+function getFallbackCartKey() {
+  try {
+    if (window.S25 && typeof window.S25.getCartStorageKey === 'function') {
+      return window.S25.getCartStorageKey();
+    }
+    const rawUser = localStorage.getItem('s25_user_v1');
+    if (rawUser) {
+      const u = JSON.parse(rawUser);
+      if (u && typeof u === 'object') {
+        const clean = (v) => String(v || '').trim().toLowerCase().replace(/[^a-z0-9@._-]/g, '');
+        const staff = u.is_staff === true || ['ADMIN', 'WAREHOUSE_MGR', 'SALES_STAFF', 'PURCHASE_STAFF'].includes(u.role_code);
+        const sid = staff ? clean(u.id || u.username || u.email) : clean(u.customer_id || u.email || u.username || u.id);
+        if (sid) return `${CART_STORAGE_KEY}_${staff ? 'staff_' : 'cust_'}${sid}`;
+      }
+    }
+  } catch (_) {}
+  return `${CART_STORAGE_KEY}_guest`;
+}
+
 function loadCartFromStorage() {
   try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    if (window.S25 && typeof window.S25.getCart === 'function') {
+      return window.S25.getCart().filter((x) => x && x.name);
+    }
+    const key = getFallbackCartKey();
+    let raw = localStorage.getItem(key);
+    if (raw === null && key === `${CART_STORAGE_KEY}_guest`) {
+      raw = localStorage.getItem(CART_STORAGE_KEY);
+    }
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed.filter((x) => x && x.name) : [];
   } catch (_) {
@@ -298,7 +324,11 @@ export const parseVndPrice = (str) => parseInt(String(str || '0').replace(/[^\d]
 
 export function syncCartBadges(shouldPersist = true) {
   if (shouldPersist) {
-    try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartState)); } catch (_) {}
+    if (window.S25 && typeof window.S25.saveCart === 'function') {
+      window.S25.saveCart(cartState);
+    } else {
+      try { localStorage.setItem(getFallbackCartKey(), JSON.stringify(cartState)); } catch (_) {}
+    }
   }
   cartItems = cartState.reduce((sum, item) => sum + (item.qty || 1), 0);
   const countEl = document.getElementById('cartCount');
@@ -306,11 +336,15 @@ export function syncCartBadges(shouldPersist = true) {
   const tbBtnEl = document.getElementById('tbCartBtn');
   if (countEl) countEl.textContent = cartItems;
   if (tbBadgeEl) tbBadgeEl.textContent = cartItems;
-  if (tbBtnEl && shouldPersist) {
-    tbBtnEl.classList.remove('cart-pulse');
-    void tbBtnEl.offsetWidth;
-    tbBtnEl.classList.add('cart-pulse');
-    setTimeout(() => tbBtnEl.classList.remove('cart-pulse'), 550);
+  if (shouldPersist) {
+    if (window.S25 && typeof window.S25.triggerCartBadgeBounce === 'function') {
+      window.S25.triggerCartBadgeBounce();
+    } else if (tbBtnEl) {
+      tbBtnEl.classList.remove('cart-pulse');
+      void tbBtnEl.offsetWidth;
+      tbBtnEl.classList.add('cart-pulse');
+      setTimeout(() => tbBtnEl.classList.remove('cart-pulse'), 550);
+    }
   }
 }
 
@@ -322,6 +356,7 @@ function reloadCartState() {
 
 export function pushItemToCart(item) {
   if (!item || !item.name) return;
+  reloadCartState();
   const key = item.id || item.name;
   const existing = cartState.find(x => x.id === key);
   if (existing) {
@@ -334,6 +369,7 @@ export function pushItemToCart(item) {
       sub: item.sub || '',
       priceNum: item.priceNum || 0,
       img: item.img || '',
+      variant: item.variant || '',
       qty: item.qty || 1
     });
   }
@@ -448,14 +484,15 @@ export function initDrawerCart() {
   syncCartBadges(false);
 
   window.addEventListener('storage', (e) => {
-    if (e.key === CART_STORAGE_KEY) {
+    const k = String(e.key || '');
+    if (k.startsWith(CART_STORAGE_KEY) || k === 's25_user_v1') {
       reloadCartState();
       syncCartBadges(false);
       if (shopState.mode === 'cart') renderCartDrawerContent();
-    } else if (e.key === 's25_theme_v1' && e.newValue) {
+    } else if (k === 's25_theme_v1' && e.newValue) {
       window.switchTheme(e.newValue);
     }
-    if (e.key === 's25_wishlist_v1' && shopState.mode === 'group' && homeState.focusedGroupId) {
+    if ((k.startsWith('s25_wishlist_v1') || k === 's25_user_v1') && shopState.mode === 'group' && homeState.focusedGroupId) {
       renderActiveCatalogList({ resetLimit: false, resetScroll: false });
     }
     const el = document.getElementById('cartCount');

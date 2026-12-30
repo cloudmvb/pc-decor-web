@@ -49,21 +49,20 @@ export function renderSec6CaseGame() {
   const isApplied = voucher && window.S25 && window.S25.getCartMeta && window.S25.getCartMeta().promoCode === voucher.code;
 
   const savedHtml = voucher
-    ? `<div class="sec6-saved-pill" style="margin-top:14px;background:rgba(255,255,255,0.08);border-color:rgba(56,189,248,0.34);color:#e2e8f0;">
-         <span>Voucher vừa săn: <b style="color:#38bdf8;" id="sec6VoucherCode">${escHtml(voucher.code)}</b> (${escHtml(voucher.title)})</span>
+    ? `<div class="sec6-saved-pill" style="margin-top:14px;">
+         <span>Voucher vừa săn: <b id="sec6VoucherCode">${escHtml(voucher.code)}</b> (${escHtml(voucher.title)})</span>
          <button type="button" onclick="applySec6VoucherToCart()">${isApplied ? 'Đang áp dụng' : 'Dùng ngay'}</button>
        </div>
-       ${appliedNote ? `<div class="sec6-reward-note" id="sec6RewardNote" style="margin-top:8px;color:#7dd3fc;">${appliedNote}</div>` : ''}`
+       ${appliedNote ? `<div class="sec6-reward-note" id="sec6RewardNote" style="margin-top:8px;">${appliedNote}</div>` : ''}`
     : '';
 
   sec6BoardEl.innerHTML = `
     <div class="sec6-invite-card" id="sec6InviteCard">
       <div>
-        <div class="sec6-invite-kicker">UNITY 6 URP 3D STUDIO &bull; FULL-SCREEN CHALLENGE</div>
+        <div class="sec6-invite-kicker">SKYCRUMB 3D LAB &bull; THỬ THÁCH LẮP RÁP</div>
         <h3 class="sec6-invite-question">Bạn có muốn chơi game lắp ráp Case PC 3D để nhận Voucher giảm giá không?</h3>
         <p class="sec6-invite-desc">
-          Mở phòng Studio Lắp Case PC 3D toàn màn hình (mô hình <b>Blender PBR</b> &amp; vật lý <b>Unity Engine</b>): kéo thả chuẩn trình tự <b>14 linh kiện kích thước thật 1:1</b> trên bàn (tách riêng 2 thanh RAM, 3 ổ SSD NVMe/SATA, quạt hông/đáy/sau &amp; tản nước AIO) để đóng nắp kính và mở bộ 4 Gấu Chibi!
-          Không bật gợi ý để bảo toàn rương <b>Jackpot 1.000.000đ</b> — bấm nút <i>Gợi ý</i> sẽ hiện vùng lắp nhưng giảm hạng giá trị Voucher!
+          Mở phòng lắp ráp Case PC 3D toàn màn hình, tự tay kéo thả 14 linh kiện theo đúng trình tự lắp đặt để hoàn thiện bộ máy và nhận mã giảm giá trực tiếp cho đơn hàng. Hoàn thành không cần gợi ý để mở rương Voucher lên đến <b>1.000.000đ</b>.
         </p>
         <div class="sec6-invite-prizes">
           <span class="sec6-prize-chip"><b>CASE100 / FREESHIP</b> Có gợi ý</span>
@@ -85,8 +84,8 @@ export function renderSec6CaseGame() {
 
       <div class="sec6-invite-preview">
         <div class="sec6-invite-preview-head">
-          <span>14 LINH KIỆN BLENDER TỶ LỆ 1:1</span>
-          <span>VẬT LÝ THỰC TẾ</span>
+          <span>14 LINH KIỆN PC 3D</span>
+          <span>MÔ PHỎNG TRỰC QUAN</span>
         </div>
         <div class="sec6-invite-parts-grid">
           ${SEC6_PARTS_PREVIEW.map((p) => `
@@ -96,7 +95,7 @@ export function renderSec6CaseGame() {
             </div>`).join('')}
         </div>
         <div style="font-size:0.74rem;color:#94a3b8;line-height:1.48;">
-          Cách chơi: Kéo thả từng linh kiện 3D trên thảm ESD vào khe khớp trong Case. Mặc định tắt khung gợi ý — chỉ sáng khi bạn bấm <b>Gợi ý</b> (có cảnh báo trừ bậc thưởng).
+          Cách chơi: Kéo thả từng linh kiện vào đúng vị trí trong vỏ Case. Dùng nút <b>Gợi ý</b> khi cần hỗ trợ vị trí lắp.
         </div>
       </div>
     </div>`;
@@ -110,7 +109,7 @@ window.applySec6VoucherToCart = () => {
   const v = activeReward || readStoredVoucher();
   if (!v || !v.code || !window.S25) return;
   window.S25.setCartMeta({ promoCode: v.code });
-  appliedNote = `Đã áp dụng mã <b>${escHtml(v.code)}</b> vào Giỏ hàng — <a href="./cart.html" style="color:#38bdf8;text-decoration:underline;">Mở Giỏ hàng kiểm tra ngay</a>.`;
+  appliedNote = `Đã áp dụng mã <b>${escHtml(v.code)}</b> vào Giỏ hàng — <a href="./cart.html" style="text-decoration:underline;">Mở Giỏ hàng kiểm tra ngay</a> hoặc <a href="./checkout.html?voucher=${encodeURIComponent(v.code)}" style="text-decoration:underline;">Thanh toán ngay</a>.`;
   renderSec6CaseGame();
   ensureFullCatalogLoaded();
 };

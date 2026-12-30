@@ -189,9 +189,9 @@ function renderSec4SyncBanner() {
     ensureFullCatalogLoaded();
     sec4SyncBannerEl.innerHTML = `
       <div class="sec4-sync-summary">
-        <span class="sec4-sync-eyebrow">ĐỒNG BỘ THEO SECTION 3</span>
+        <span class="sec4-sync-eyebrow">ĐỒNG BỘ THEO CẤU HÌNH PC</span>
         <div class="sec4-sync-title">Đang đồng bộ màn hình, phụ kiện &amp; mô hình...</div>
-        <div class="sec4-sync-reason">Đang tải dữ liệu màn hình, phụ kiện trang trí &amp; mô hình chuẩn theo GPU Section 3.</div>
+        <div class="sec4-sync-reason">Đang tải gợi ý màn hình, phụ kiện trang trí và mô hình theo cấu hình PC của bạn.</div>
       </div>`;
     return;
   }
@@ -216,7 +216,7 @@ function renderSec4SyncBanner() {
 
   sec4SyncBannerEl.innerHTML = `
     <div class="sec4-sync-summary">
-      <span class="sec4-sync-eyebrow">GỢI Ý THEO CASE &amp; GPU SECTION 3</span>
+      <span class="sec4-sync-eyebrow">GỢI Ý THEO CẤU HÌNH PC ĐÃ CHỌN</span>
       <div class="sec4-sync-title">${escHtml(rec.tierTitle)}</div>
       <div class="sec4-sync-reason">${escHtml(rec.reason)}</div>
     </div>
@@ -481,7 +481,7 @@ export function initSec4BookingChrome() {
     eyebrowEl.innerHTML = `${ico.sparkles}<span>TRẢI NGHIỆM &amp; TƯ VẤN STUDIO 1:1</span>`;
   }
   if (syncBtnEl) {
-    syncBtnEl.innerHTML = `${SITE_SVGS.orbit}<span>Gợi ý đồng bộ theo Case Section 3</span>`;
+    syncBtnEl.innerHTML = `${SITE_SVGS.orbit}<span>Gợi ý đồng bộ theo cấu hình PC</span>`;
   }
   if (viewAllEl) {
     viewAllEl.innerHTML = `<span>Xem tất cả</span>${SITE_SVGS.arrowRight}`;

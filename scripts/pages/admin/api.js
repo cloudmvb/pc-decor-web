@@ -2,6 +2,78 @@
    SKYCRUMB ERP — SHARED API CLIENT, STATE CACHE & MODAL HELPERS
    ============================================================================ */
 
+import {
+  esc,
+  vnd,
+  num,
+  paymentBadge,
+  fulfillmentBadge,
+  paymentMethodLabel,
+  cashDirectionMeta,
+  escapeCsvCell,
+  downloadCsvUtf8,
+  readMoneyVietnamese
+} from './shared/formatters.js';
+import {
+  buildXlsxWorkbook,
+  downloadXlsxWorkbook
+} from './shared/xlsx-workbook.js';
+import {
+  parseVndInput,
+  formatVndInput,
+  validateVndAmount,
+  clampNumericValue,
+  computePosChange,
+  attachMoneyInput,
+  setMoneyInputValue,
+  getMoneyInputValue,
+  disableNumberWheelScroll
+} from './shared/form-inputs.js';
+import {
+  confirmAction,
+  withButtonLoading,
+  setFormEditState,
+  flashTableRow,
+  animateRowDelete,
+  bindEnterSearch,
+  clearFormFieldErrors,
+  markFieldInvalid,
+  applyApiFieldErrors
+} from './shared/crud-ux.js';
+
+export {
+  esc,
+  vnd,
+  num,
+  paymentBadge,
+  fulfillmentBadge,
+  paymentMethodLabel,
+  cashDirectionMeta,
+  escapeCsvCell,
+  downloadCsvUtf8,
+  buildXlsxWorkbook,
+  downloadXlsxWorkbook,
+  readMoneyVietnamese,
+  parseVndInput,
+  formatVndInput,
+  validateVndAmount,
+  clampNumericValue,
+  computePosChange,
+  attachMoneyInput,
+  setMoneyInputValue,
+  getMoneyInputValue,
+  disableNumberWheelScroll,
+  confirmAction,
+  withButtonLoading,
+  setFormEditState,
+  flashTableRow,
+  animateRowDelete,
+  bindEnterSearch,
+  clearFormFieldErrors,
+  markFieldInvalid,
+  applyApiFieldErrors
+};
+
 export const ERP = {
   user: null,
   meta: {
@@ -17,20 +89,6 @@ export const ERP = {
   activeTab: 'analytics',
   switchTab: null
 };
-
-export function esc(str) {
-  return String(str ?? '').replace(/[&<>"']/g, (m) => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]
-  ));
-}
-
-export function vnd(n) {
-  return `${Math.round(Number(n) || 0).toLocaleString('vi-VN')}đ`;
-}
-
-export function num(n) {
-  return (Number(n) || 0).toLocaleString('vi-VN');
-}
 
 export function getToken() {
   return (window.S25 && window.S25.getToken && window.S25.getToken()) || localStorage.getItem('skycrumb_erp_token_v1') || '';
@@ -69,6 +127,7 @@ export async function apiFetch(url, options = {}) {
   const resp = await fetch(url, {
     ...options,
     headers,
+    signal: options.signal,
     body: options.body && typeof options.body !== 'string' ? JSON.stringify(options.body) : options.body
   });
   let data = {};
@@ -79,7 +138,7 @@ export async function apiFetch(url, options = {}) {
     throw new Error('Phiên đăng nhập đã hết hạn.');
   }
   if (!resp.ok) {
-    const err = new Error(data.error || `Yêu cầu thất bại (HTTP ${resp.status}).`);
+    const err = new Error(data.error || 'Không thể xử lý yêu cầu. Vui lòng thử lại.');
     err.status = resp.status;
     err.data = data;
     throw err;
@@ -91,10 +150,6 @@ export async function refreshMeta() {
   const meta = await apiFetch('/api/meta');
   ERP.meta = meta;
   ERP.suppliersCache = meta.suppliers || [];
-  const badge = document.getElementById('erpDbEngineBadge');
-  if (badge) {
-    badge.textContent = meta.db_client === 'mssql' ? 'SQL SERVER (ACTIVE)' : 'SQLITE • DUAL-DB READY';
-  }
   return meta;
 }
 
@@ -143,6 +198,7 @@ export function openPaymentModal({ direction, entityId, entityName, currentDebt,
   const modal = document.getElementById('adminPaymentModal');
   const isCust = direction === 'RECEIPT_FROM_CUSTOMER';
   document.getElementById('adminPayTitle').textContent = isCust ? 'Thu hồi Công nợ Khách hàng' : 'Thanh toán Công nợ Nhà cung cấp';
+  const maxDebt = Math.max(1, Math.round(Number(currentDebt) || 0));
   const body = document.getElementById('adminPayBody');
   body.innerHTML = `
     <div id="payModalErr" class="erp-alert-banner"></div>
@@ -154,7 +210,7 @@ export function openPaymentModal({ direction, entityId, entityName, currentDebt,
       </div>
       <div class="admin-field">
         <label>Số tiền ${isCust ? 'thu' : 'chi trả'} (VNĐ) <span class="req">*</span></label>
-        <input type="number" id="payModalAmount" class="admin-input" min="1" max="${Math.round(currentDebt)}" step="1" value="${Math.round(currentDebt)}" required />
+        <input type="text" id="payModalAmount" class="admin-input" value="${formatVndInput(maxDebt)}" required />
       </div>
       <div class="admin-field">
         <label>Phương thức thanh toán</label>
@@ -176,32 +232,47 @@ export function openPaymentModal({ direction, entityId, entityName, currentDebt,
   `;
   modal.classList.add('open');
 
+  const amtEl = document.getElementById('payModalAmount');
+  attachMoneyInput(amtEl, {
+    min: 1,
+    max: maxDebt,
+    showWords: true,
+    quickChips: [
+      { label: '50% nợ', value: () => Math.max(1, Math.round(maxDebt / 2)) },
+      { label: 'Đủ 100% nợ', value: () => maxDebt }
+    ]
+  });
+
   document.getElementById('payModalCancelBtn').onclick = () => modal.classList.remove('open');
   document.getElementById('erpPayForm').onsubmit = async (e) => {
     e.preventDefault();
     setBanner('payModalErr', '', '');
-    const amount = Number(document.getElementById('payModalAmount').value);
+    const check = validateVndAmount(amtEl.value, { required: true, min: 1, max: maxDebt, label: 'Số tiền thanh toán' });
+    if (!check.ok) {
+      setBanner('payModalErr', 'err', check.error);
+      amtEl.focus();
+      return;
+    }
     const payment_method = document.getElementById('payModalMethod').value;
     const note = document.getElementById('payModalNote').value.trim();
     const btn = document.getElementById('payModalSubmitBtn');
-    btn.disabled = true;
-    try {
-      const payload = {
-        tx_direction: direction,
-        amount,
-        payment_method,
-        note,
-        ...(isCust ? { customer_id: entityId, invoice_id: refId } : { supplier_id: entityId, receipt_id: refId })
-      };
-      const res = await apiFetch('/api/payments', { method: 'POST', body: payload });
-      showToast(res.message || 'Đã ghi nhận thanh toán công nợ.', 'ok');
-      modal.classList.remove('open');
-      if (onDone) await onDone();
-    } catch (err) {
-      setBanner('payModalErr', 'err', err.message);
-    } finally {
-      btn.disabled = false;
-    }
+    await withButtonLoading(btn, 'Đang ghi sổ...', async () => {
+      try {
+        const payload = {
+          tx_direction: direction,
+          amount: check.value,
+          payment_method,
+          note,
+          ...(isCust ? { customer_id: entityId, invoice_id: refId } : { supplier_id: entityId, receipt_id: refId })
+        };
+        const res = await apiFetch('/api/payments', { method: 'POST', body: payload });
+        showToast(res.message || 'Đã ghi nhận thanh toán công nợ.', 'ok');
+        modal.classList.remove('open');
+        if (onDone) await onDone();
+      } catch (err) {
+        setBanner('payModalErr', 'err', err.message);
+      }
+    });
   };
 }
 
@@ -218,114 +289,10 @@ export function bindSharedModals() {
   document.getElementById('adminPaymentModal')?.addEventListener('click', (e) => {
     if (e.target.id === 'adminPaymentModal') e.target.classList.remove('open');
   });
-}
-
-export function paymentBadge(status) {
-  if (status === 'PAID') return '<span class="erp-badge ok">Đã thanh toán</span>';
-  if (status === 'PARTIAL') return '<span class="erp-badge warn">Thanh toán 1 phần</span>';
-  return '<span class="erp-badge danger">Chưa thanh toán</span>';
-}
-
-export function fulfillmentBadge(status) {
-  if (status === 'COMPLETED') return '<span class="erp-badge ok">Hoàn tất</span>';
-  if (status === 'DELIVERED') return '<span class="erp-badge info">Đang vận chuyển</span>';
-  return '<span class="erp-badge warn">Đang xử lý / Lab</span>';
-}
-
-export function paymentMethodLabel(method) {
-  if (method === 'CASH') return 'Tiền mặt';
-  if (method === 'CARD') return 'Thẻ / VNPAY';
-  return 'Chuyển khoản';
-}
-
-export function cashDirectionMeta(dir) {
-  switch (dir) {
-    case 'RECEIPT_FROM_CUSTOMER':
-      return { label: 'Thu công nợ KH', shortLabel: 'Thu nợ KH', badgeClass: 'ok', flowType: 'IN', prefix: 'PT', docTitle: 'PHIẾU THU TIỀN' };
-    case 'OTHER_RECEIPT':
-      return { label: 'Phiếu thu khác', shortLabel: 'Thu khác', badgeClass: 'info', flowType: 'IN', prefix: 'PT', docTitle: 'PHIẾU THU TIỀN' };
-    case 'PAYMENT_TO_SUPPLIER':
-      return { label: 'Chi trả nợ NCC', shortLabel: 'Trả nợ NCC', badgeClass: 'warn', flowType: 'OUT', prefix: 'PC', docTitle: 'PHIẾU CHI TIỀN' };
-    case 'OPERATING_EXPENSE':
-      return { label: 'Chi phí vận hành', shortLabel: 'Chi vận hành', badgeClass: 'danger', flowType: 'OUT', prefix: 'PC', docTitle: 'PHIẾU CHI TIỀN' };
-    default:
-      return { label: dir || '---', shortLabel: dir || '---', badgeClass: 'navy', flowType: 'IN', prefix: 'GD', docTitle: 'CHỨNG TỪ QUỸ' };
-  }
-}
-
-function escapeCsvCell(val) {
-  const s = String(val ?? '');
-  if (/[",\r\n]/.test(s)) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
-}
-
-export function downloadCsvUtf8(filename, headers, rows) {
-  const lines = [
-    headers.map(escapeCsvCell).join(','),
-    ...rows.map((row) => row.map(escapeCsvCell).join(','))
-  ];
-  const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-const VN_DIGITS = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
-const VN_SCALES = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ', 'triệu tỷ'];
-
-function readThreeDigits(num, fullZero) {
-  const hundreds = Math.floor(num / 100);
-  const tens = Math.floor((num % 100) / 10);
-  const units = num % 10;
-  const parts = [];
-
-  if (hundreds > 0 || fullZero) {
-    parts.push(`${VN_DIGITS[hundreds]} trăm`);
-  }
-  if (tens > 1) {
-    parts.push(`${VN_DIGITS[tens]} mươi`);
-    if (units === 1) parts.push('mốt');
-    else if (units === 4) parts.push('bốn');
-    else if (units === 5) parts.push('lăm');
-    else if (units > 0) parts.push(VN_DIGITS[units]);
-  } else if (tens === 1) {
-    parts.push('mười');
-    if (units === 5) parts.push('lăm');
-    else if (units > 0) parts.push(VN_DIGITS[units]);
-  } else if (units > 0) {
-    if (hundreds > 0 || fullZero) parts.push('linh');
-    parts.push(VN_DIGITS[units]);
-  }
-  return parts.join(' ').trim();
-}
-
-export function readMoneyVietnamese(amount) {
-  const n = Math.round(Math.abs(Number(amount) || 0));
-  if (n === 0) return 'Không đồng chẵn';
-
-  const groups = [];
-  let rem = n;
-  while (rem > 0) {
-    groups.push(rem % 1000);
-    rem = Math.floor(rem / 1000);
-  }
-
-  const out = [];
-  for (let i = groups.length - 1; i >= 0; i--) {
-    const g = groups[i];
-    if (g === 0) continue;
-    const isMostSignificant = i === groups.length - 1;
-    const txt = readThreeDigits(g, !isMostSignificant);
-    out.push(`${txt}${VN_SCALES[i] ? ` ${VN_SCALES[i]}` : ''}`);
-  }
-  const joined = out.join(' ').replace(/\s+/g, ' ').trim();
-  const cap = joined.charAt(0).toUpperCase() + joined.slice(1);
-  return `${cap} đồng chẵn`;
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeDetailModal();
+      document.getElementById('adminPaymentModal')?.classList.remove('open');
+    }
+  });
 }
